@@ -12,7 +12,30 @@
 </head>
 <body>
 <main id="stage" aria-label="A pixel-art birthday story">
-  <canvas id="art" aria-label="A pixel-art birthday story with interactive fireworks, a burning envelope, a handmade three-page birthday scrapbook letter for Pazz."></canvas>
+  <button id="giftGate" class="gift-gate" type="button" aria-label="Open your birthday gift. Tap or swipe anywhere to begin.">
+    <span class="gift-gate__stars" aria-hidden="true"></span>
+    <span class="gift-gate__eyebrow">A LITTLE SOMETHING FOR YOU</span>
+    <span class="gift-gate__gift-wrap" aria-hidden="true">
+      <span class="gift-gate__sparkle gift-gate__sparkle--one">✦</span>
+      <span class="gift-gate__sparkle gift-gate__sparkle--two">✧</span>
+      <span class="gift-gate__sparkle gift-gate__sparkle--three">✦</span>
+      <span class="gift-gate__sparkle gift-gate__sparkle--four">·</span>
+      <span class="gift-gate__gift">
+        <span class="gift-gate__box"><span class="gift-gate__box-ribbon"></span></span>
+        <span class="gift-gate__lid">
+          <span class="gift-gate__lid-ribbon"></span>
+          <span class="gift-gate__bow gift-gate__bow--left"></span>
+          <span class="gift-gate__bow gift-gate__bow--right"></span>
+          <span class="gift-gate__bow-knot"></span>
+        </span>
+      </span>
+      <span class="gift-gate__shadow"></span>
+    </span>
+    <span class="gift-gate__title">A birthday gift</span>
+    <span class="gift-gate__subtitle">wrapped up with a little extra love</span>
+    <span class="gift-gate__hint"><span class="gift-gate__hint-line"></span> TAP OR SWIPE TO OPEN <span class="gift-gate__hint-line"></span></span>
+  </button>
+  <canvas id="art"></canvas>
   <button id="showBtn" type="button" aria-label="Okay, Show Me! Reveal the birthday letter"></button>
   <button id="pagePrev" class="page-nav-btn" type="button" aria-label="Previous letter page">< PREV</button>
   <button id="pageNext" class="page-nav-btn" type="button" aria-label="Next letter page">NEXT ></button>

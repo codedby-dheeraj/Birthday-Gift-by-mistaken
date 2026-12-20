@@ -64,9 +64,9 @@ const SCRAPBOOK_TEXT = {
   p3_note4: "a limited edition goofball.",
   p3_note5: "Another year closer to saying \"back in my day\".",
   p3_note6: "a walking reminder that patience is important",
-  p3_date: "21 · DECember · 2026",
+  p3_date: "12:00 \n 21 · DECember · 2026",
   p3_footer: "made with a little extra thought, just for you. ♡",
-  ending_quote: "And just like that, a little moment became a memory worth keeping”",
+  ending_quote: "this is my way to say you matter”",
   ending_note: "i did my best to create this ♡"
 };
 
@@ -1948,6 +1948,10 @@ function render(t, dt) {
 // right-side rose; the scrapbook pages replace only the parchment after the burn.
 // ---------------------------------------------------------------------------
 const showBtn = document.getElementById('showBtn');
+const giftGate = document.getElementById('giftGate');
+let birthdayGiftOpened = false;
+let giftPointerId = null;
+const GIFT_OPEN_DURATION = 2300; // Keep this in sync with the cover's opening animation.
 const introRng = new PythonRandom(190721);
 const INTRO_COLORS = {
   pink: [1.00, 0.48, 0.70],
@@ -2287,16 +2291,32 @@ function renderIntro(t, transitionProgress = 0) {
 }
 
 // ================================================================
-/* COMPACT MUSIC PLAYER
-   Created here in JavaScript so the existing HTML and CSS stay untouched.
-   The controls are fixed to the viewport and sit above the animation. */
+/* PLAYLIST MUSIC PLAYER
+   Add tracks in MUSIC_PLAYLIST. Keep each MP3's real filename and path.
+   startAt is the starting position in seconds (0 = beginning).
+   Add as many entries as you like; the queue becomes scrollable. */
 // ================================================================
-const backgroundMusic = new Audio('music/japanese-jazz.mp3');
-backgroundMusic.loop = true;
-backgroundMusic.preload = 'metadata';
+  // Playlist order is the queue order.
+const MUSIC_PLAYLIST = [
+  { file: './music/it`s like u can`t decide.mp3', title: 'It’s Like U Can’t Decide', startAt: 0 },
+
+  { file: './music/i want you to know.mp3', title: 'I Want You to Know', startAt: 0 },
+  { file: './music/for me.mp3', title: 'For Me', startAt: 0 },
+  { file: './music/close2me.mp3', title: 'Close2Me', startAt: 0 },
+
+  { file: './music/4Me 4Me.mp3', title: '4Me 4Me', startAt: 0 },
+
+];
+
+const backgroundMusic = new Audio();
+backgroundMusic.loop = MUSIC_PLAYLIST.length === 1;
+backgroundMusic.preload = 'auto';
 backgroundMusic.volume = 0.24;
 
-// The small stylesheet is injected by JavaScript; style.css does not need edits.
+let currentTrackIndex = 0;
+let musicQueueIsOpen = false;
+
+// The player styles are created here, so the existing HTML and style.css stay untouched.
 const musicPlayerStyles = document.createElement('style');
 musicPlayerStyles.textContent = `
   .birthday-music-dock,
@@ -2306,11 +2326,11 @@ musicPlayerStyles.textContent = `
     right: max(12px, env(safe-area-inset-right));
     bottom: max(12px, env(safe-area-inset-bottom));
     z-index: 10000;
-    display: none;
+    display: flex;
     flex-direction: column;
     gap: 9px;
-    width: min(320px, calc(100vw - 24px));
-    max-width: 320px;
+    width: min(330px, calc(100vw - 24px));
+    max-width: 330px;
     padding: 12px;
     border: 1px solid rgba(235, 202, 181, .58);
     border-radius: 16px;
@@ -2331,14 +2351,20 @@ musicPlayerStyles.textContent = `
     gap: 10px;
   }
   .birthday-music-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
     color: #f1cbd2;
     font-size: 10px;
-    letter-spacing: .13em;
+    letter-spacing: .10em;
+    text-overflow: ellipsis;
     text-transform: uppercase;
+    white-space: nowrap;
   }
   .birthday-music-status {
+    flex-shrink: 0;
     color: #d5b7bf;
-    font-size: 10px;
+    font-size: 9px;
     letter-spacing: .06em;
   }
   .birthday-music-times {
@@ -2365,7 +2391,7 @@ musicPlayerStyles.textContent = `
     border-radius: 999px;
     background: rgba(255, 255, 255, .07);
     color: #fff3ee;
-    font: 700 13px/1 system-ui, sans-serif;
+    font: 700 14px/1 system-ui, sans-serif;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
@@ -2375,7 +2401,8 @@ musicPlayerStyles.textContent = `
     border-color: rgba(255, 208, 227, .7);
   }
   .birthday-music-button:focus-visible,
-  .birthday-replay-button:focus-visible {
+  .birthday-replay-button:focus-visible,
+  .birthday-music-queue-item:focus-visible {
     outline: 2px dashed #ffd0e3;
     outline-offset: 3px;
   }
@@ -2389,6 +2416,102 @@ musicPlayerStyles.textContent = `
     box-shadow: 0 3px 10px rgba(0, 0, 0, .24);
   }
   .birthday-music-play:hover { background: #ffd9e1; }
+  .birthday-music-queue-toggle {
+    min-width: 32px;
+    min-height: 30px;
+    padding: 0 7px;
+    border-radius: 9px;
+    font-size: 17px;
+  }
+  .birthday-music-queue {
+    display: none;
+    padding-top: 8px;
+    border-top: 1px solid rgba(235, 202, 181, .20);
+  }
+  .birthday-music-queue-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 2px 7px;
+    color: #e8c8d0;
+    font-size: 9px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+  .birthday-music-queue-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: 180px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(231, 162, 181, .72) rgba(255, 255, 255, .06);
+    padding: 2px 3px 2px 1px;
+  }
+  .birthday-music-queue-list::-webkit-scrollbar { width: 6px; }
+  .birthday-music-queue-list::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, .05);
+    border-radius: 999px;
+  }
+  .birthday-music-queue-list::-webkit-scrollbar-thumb {
+    background: rgba(231, 162, 181, .72);
+    border-radius: 999px;
+  }
+  .birthday-music-queue-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    min-width: 0;
+    padding: 8px 9px;
+    border: 1px solid rgba(235, 202, 181, .16);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .045);
+    color: #f8e9e2;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .birthday-music-queue-item:hover {
+    background: rgba(231, 162, 181, .12);
+    border-color: rgba(255, 208, 227, .38);
+  }
+  .birthday-music-queue-item.is-current {
+    background: rgba(231, 162, 181, .16);
+    border-color: rgba(255, 208, 227, .58);
+  }
+  .birthday-music-queue-number {
+    flex: 0 0 22px;
+    color: #d6aeba;
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+  .birthday-music-queue-text {
+    flex: 1;
+    min-width: 0;
+  }
+  .birthday-music-queue-name,
+  .birthday-music-queue-file {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .birthday-music-queue-name { font-size: 11px; }
+  .birthday-music-queue-file {
+    margin-top: 2px;
+    color: #c5aeb5;
+    font-size: 9px;
+    font-weight: 500;
+  }
+  .birthday-music-queue-playing {
+    flex: 0 0 auto;
+    color: #f0bdcb;
+    font-size: 12px;
+  }
   .birthday-replay-button {
     display: none;
     align-items: center;
@@ -2411,7 +2534,7 @@ musicPlayerStyles.textContent = `
     .birthday-music-dock {
       right: max(10px, env(safe-area-inset-right));
       bottom: max(10px, env(safe-area-inset-bottom));
-      width: min(292px, calc(100vw - 20px));
+      width: min(300px, calc(100vw - 20px));
       padding: 10px;
       gap: 7px;
     }
@@ -2421,25 +2544,39 @@ musicPlayerStyles.textContent = `
     .birthday-music-dock { padding: 8px 10px; gap: 5px; }
     .birthday-music-button { min-height: 34px; min-width: 34px; }
     .birthday-music-play { width: 38px; height: 38px; }
+    .birthday-music-queue-list { max-height: 110px; }
   }
 `;
 document.head.appendChild(musicPlayerStyles);
 
 const musicDock = document.createElement('section');
 musicDock.className = 'birthday-music-dock';
-musicDock.setAttribute('aria-label', 'Background music controls');
+musicDock.setAttribute('aria-label', 'Birthday music player');
 
 const musicMeta = document.createElement('div');
 musicMeta.className = 'birthday-music-meta';
 
 const musicTitle = document.createElement('span');
 musicTitle.className = 'birthday-music-title';
-musicTitle.textContent = '♫ Background music';
+musicTitle.textContent = '♫ Music';
 
 const musicStatus = document.createElement('span');
 musicStatus.className = 'birthday-music-status';
 musicStatus.textContent = 'READY';
-musicMeta.append(musicTitle, musicStatus);
+
+function makeMusicButton(className, label, title) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = `birthday-music-button ${className}`.trim();
+  button.textContent = label;
+  button.title = title;
+  button.setAttribute('aria-label', title);
+  return button;
+}
+
+const musicQueueToggleButton = makeMusicButton('birthday-music-queue-toggle', '☷', 'Show song queue');
+musicQueueToggleButton.setAttribute('aria-expanded', 'false');
+musicMeta.append(musicTitle, musicStatus, musicQueueToggleButton);
 
 const musicTimes = document.createElement('div');
 musicTimes.className = 'birthday-music-times';
@@ -2457,25 +2594,30 @@ musicProgress.min = '0';
 musicProgress.max = '100';
 musicProgress.step = '0.1';
 musicProgress.value = '0';
-musicProgress.setAttribute('aria-label', 'Seek through background music');
+musicProgress.setAttribute('aria-label', 'Seek through music');
 
 const musicControls = document.createElement('div');
 musicControls.className = 'birthday-music-controls';
 
-function makeMusicButton(className, label, title) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = `birthday-music-button ${className}`.trim();
-  button.textContent = label;
-  button.title = title;
-  button.setAttribute('aria-label', title);
-  return button;
-}
+const musicPreviousButton = makeMusicButton('', '⏮', 'Previous song');
+const musicPlayButton = makeMusicButton('birthday-music-play', '▶', 'Play music');
+const musicNextButton = makeMusicButton('', '⏭', 'Next song');
+musicControls.append(musicPreviousButton, musicPlayButton, musicNextButton);
 
-const musicBackButton = makeMusicButton('', '↶ 5s', 'Go back 5 seconds');
-const musicPlayButton = makeMusicButton('birthday-music-play', 'Ⅱ', 'Pause background music');
-const musicForwardButton = makeMusicButton('', '5s ↷', 'Go forward 5 seconds');
-musicControls.append(musicBackButton, musicPlayButton, musicForwardButton);
+const musicQueuePanel = document.createElement('div');
+musicQueuePanel.className = 'birthday-music-queue';
+musicQueuePanel.style.display = 'none';
+
+const musicQueueHeading = document.createElement('div');
+musicQueueHeading.className = 'birthday-music-queue-heading';
+const musicQueueHeadingLabel = document.createElement('span');
+musicQueueHeadingLabel.textContent = 'QUEUE';
+const musicQueueCount = document.createElement('span');
+musicQueueHeading.append(musicQueueHeadingLabel, musicQueueCount);
+
+const musicQueueList = document.createElement('div');
+musicQueueList.className = 'birthday-music-queue-list';
+musicQueuePanel.append(musicQueueHeading, musicQueueList);
 
 const replayAnimationButton = document.createElement('button');
 replayAnimationButton.type = 'button';
@@ -2483,8 +2625,60 @@ replayAnimationButton.className = 'birthday-replay-button';
 replayAnimationButton.textContent = '↻  Replay Animation';
 replayAnimationButton.setAttribute('aria-label', 'Replay the entire birthday animation');
 
-musicDock.append(musicMeta, musicTimes, musicProgress, musicControls, replayAnimationButton);
+musicDock.append(musicMeta, musicTimes, musicProgress, musicControls, musicQueuePanel, replayAnimationButton);
 document.body.appendChild(musicDock);
+
+function getMusicFileName(filePath) {
+  return String(filePath || '').split('/').pop() || String(filePath || 'Unknown song');
+}
+
+function getMusicTrackLabel(track) {
+  return track.title || getMusicFileName(track.file);
+}
+
+function renderMusicQueue() {
+  musicQueueList.replaceChildren();
+  musicQueueCount.textContent = `${MUSIC_PLAYLIST.length} ${MUSIC_PLAYLIST.length === 1 ? 'SONG' : 'SONGS'}`;
+
+  MUSIC_PLAYLIST.forEach((track, index) => {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'birthday-music-queue-item';
+    item.classList.toggle('is-current', index === currentTrackIndex);
+    item.setAttribute('aria-current', index === currentTrackIndex ? 'true' : 'false');
+    item.setAttribute('aria-label', `Play ${getMusicTrackLabel(track)}`);
+
+    const number = document.createElement('span');
+    number.className = 'birthday-music-queue-number';
+    number.textContent = String(index + 1).padStart(2, '0');
+
+    const textWrap = document.createElement('span');
+    textWrap.className = 'birthday-music-queue-text';
+
+    const name = document.createElement('span');
+    name.className = 'birthday-music-queue-name';
+    name.textContent = getMusicTrackLabel(track);
+    textWrap.appendChild(name);
+
+    if (track.title) {
+      const fileName = document.createElement('span');
+      fileName.className = 'birthday-music-queue-file';
+      fileName.textContent = getMusicFileName(track.file);
+      textWrap.appendChild(fileName);
+    }
+
+    const playingMark = document.createElement('span');
+    playingMark.className = 'birthday-music-queue-playing';
+    playingMark.textContent = index === currentTrackIndex ? '♫' : '';
+
+    item.append(number, textWrap, playingMark);
+    item.addEventListener('click', event => {
+      event.stopPropagation();
+      loadMusicTrack(index, true);
+    });
+    musicQueueList.appendChild(item);
+  });
+}
 
 function formatMusicTime(seconds) {
   if (!Number.isFinite(seconds) || seconds < 0) return '--:--';
@@ -2509,17 +2703,17 @@ function updateMusicProgress() {
 function updateMusicPlaybackState() {
   const isPlaying = !backgroundMusic.paused && !backgroundMusic.ended;
   musicPlayButton.textContent = isPlaying ? 'Ⅱ' : '▶';
-  musicPlayButton.title = isPlaying ? 'Pause background music' : 'Play background music';
+  musicPlayButton.title = isPlaying ? 'Pause music' : 'Play music';
   musicPlayButton.setAttribute('aria-label', musicPlayButton.title);
   musicStatus.textContent = isPlaying ? 'PLAYING' : 'PAUSED';
+  renderMusicQueue();
 }
 
 function setReplayAvailable(available) {
   replayAnimationButton.style.display = available ? 'flex' : 'none';
 }
 
-async function startBackgroundMusic() {
-  musicDock.style.display = 'flex';
+async function playCurrentMusic() {
   try {
     await backgroundMusic.play();
     updateMusicPlaybackState();
@@ -2530,41 +2724,66 @@ async function startBackgroundMusic() {
   updateMusicProgress();
 }
 
-musicPlayButton.addEventListener('click', async event => {
+function loadMusicTrack(index, autoplay = true) {
+  if (!MUSIC_PLAYLIST.length) return;
+  currentTrackIndex = ((index % MUSIC_PLAYLIST.length) + MUSIC_PLAYLIST.length) % MUSIC_PLAYLIST.length;
+  const track = MUSIC_PLAYLIST[currentTrackIndex];
+
+  backgroundMusic.pause();
+  musicTitle.textContent = getMusicTrackLabel(track);
+  musicTitle.title = track.file;
+  musicStatus.textContent = autoplay ? 'LOADING' : 'READY';
+  renderMusicQueue();
+  backgroundMusic.src = track.file;
+  backgroundMusic.load();
+
+  // Calling play() immediately keeps this inside the visitor's click gesture.
+  // The loadedmetadata event below moves playback to this track's startAt time.
+  if (autoplay) playCurrentMusic();
+  updateMusicProgress();
+}
+
+function startBackgroundMusic() {
+  musicDock.style.display = 'flex';
+  if (backgroundMusic.paused) playCurrentMusic();
+}
+
+function playPreviousTrack() {
+  loadMusicTrack(currentTrackIndex - 1, true);
+}
+
+function playNextTrack() {
+  loadMusicTrack(currentTrackIndex + 1, true);
+}
+
+function toggleMusicQueue() {
+  musicQueueIsOpen = !musicQueueIsOpen;
+  musicQueuePanel.style.display = musicQueueIsOpen ? 'block' : 'none';
+  musicQueueToggleButton.setAttribute('aria-expanded', String(musicQueueIsOpen));
+  musicQueueToggleButton.title = musicQueueIsOpen ? 'Hide song queue' : 'Show song queue';
+  musicQueueToggleButton.setAttribute('aria-label', musicQueueToggleButton.title);
+}
+
+musicPlayButton.addEventListener('click', event => {
   event.stopPropagation();
-  if (backgroundMusic.paused) {
-    try {
-      await backgroundMusic.play();
-    } catch (error) {
-      musicStatus.textContent = 'TAP TO PLAY';
-    }
-  } else {
-    backgroundMusic.pause();
-  }
+  if (backgroundMusic.paused) playCurrentMusic();
+  else backgroundMusic.pause();
   updateMusicPlaybackState();
 });
 
-musicBackButton.addEventListener('click', event => {
+musicPreviousButton.addEventListener('click', event => {
   event.stopPropagation();
-  try {
-    backgroundMusic.currentTime = Math.max(0, (backgroundMusic.currentTime || 0) - 5);
-  } catch (error) {
-    // Seeking becomes available once the browser has loaded audio metadata.
-  }
-  updateMusicProgress();
+  playPreviousTrack();
 });
 
-musicForwardButton.addEventListener('click', event => {
+musicNextButton.addEventListener('click', event => {
   event.stopPropagation();
-  const current = backgroundMusic.currentTime || 0;
-  const duration = backgroundMusic.duration;
-  const target = current + 5;
-  try {
-    backgroundMusic.currentTime = Number.isFinite(duration) ? Math.min(duration, target) : target;
-  } catch (error) {
-    // Seeking becomes available once the browser has loaded audio metadata.
-  }
-  updateMusicProgress();
+  playNextTrack();
+});
+
+musicQueueToggleButton.addEventListener('click', event => {
+  event.stopPropagation();
+  toggleMusicQueue();
 });
 
 musicProgress.addEventListener('input', () => {
@@ -2586,14 +2805,34 @@ musicProgress.addEventListener('change', () => {
   updateMusicProgress();
 });
 
+backgroundMusic.addEventListener('loadedmetadata', () => {
+  const track = MUSIC_PLAYLIST[currentTrackIndex];
+  if (track) {
+    const requestedStart = Math.max(0, Number(track.startAt) || 0);
+    const safeStart = Number.isFinite(backgroundMusic.duration)
+      ? Math.min(requestedStart, Math.max(0, backgroundMusic.duration - 0.1))
+      : requestedStart;
+    try {
+      backgroundMusic.currentTime = safeStart;
+    } catch (error) {
+      // The browser will allow seeking once the audio is ready.
+    }
+  }
+  updateMusicProgress();
+});
+
 backgroundMusic.addEventListener('timeupdate', updateMusicProgress);
-backgroundMusic.addEventListener('loadedmetadata', updateMusicProgress);
 backgroundMusic.addEventListener('durationchange', updateMusicProgress);
 backgroundMusic.addEventListener('play', updateMusicPlaybackState);
 backgroundMusic.addEventListener('pause', updateMusicPlaybackState);
+backgroundMusic.addEventListener('ended', () => {
+  if (MUSIC_PLAYLIST.length > 1) playNextTrack();
+  else updateMusicPlaybackState();
+});
 backgroundMusic.addEventListener('error', () => {
   musicStatus.textContent = 'AUDIO UNAVAILABLE';
   updateMusicPlaybackState();
+  musicStatus.textContent = 'AUDIO UNAVAILABLE';
 });
 
 replayAnimationButton.addEventListener('click', event => {
@@ -2602,6 +2841,36 @@ replayAnimationButton.addEventListener('click', event => {
   // Replay the complete experience from the opening intro, not just the letter scene.
   restart(true);
 });
+
+// Show the player immediately. Browsers still require a visitor interaction
+// before audible playback; the opening button starts music before its animation.
+musicDock.style.display = 'flex';
+renderMusicQueue();
+loadMusicTrack(0, false);
+
+function openBirthdayGift() {
+  if (birthdayGiftOpened) return;
+  birthdayGiftOpened = true;
+
+  // This trusted tap/swipe is the browser gesture that unlocks audible playback.
+  startBackgroundMusic();
+
+  // Start the existing intro only after the gift overlay has finished opening,
+  // so its first moments are visible instead of playing underneath the overlay.
+  appMode = 'intro';
+  introStartTime = performance.now() + GIFT_OPEN_DURATION;
+  transitionStart = 0;
+  introHover = false;
+  updateShowButton(false);
+  updatePageNav(false);
+
+  giftGate.classList.add('is-opening');
+  giftGate.setAttribute('aria-hidden', 'true');
+  giftGate.disabled = true;
+  window.setTimeout(() => {
+    giftGate.hidden = true;
+  }, GIFT_OPEN_DURATION);
+}
 
 function beginLetter() {
   if (appMode !== 'intro' || !introButtonShown) return;
@@ -2613,6 +2882,26 @@ function beginLetter() {
   openCenter = [introButton.x + introButton.w / 2, introButton.y + introButton.h / 2];
   updateShowButton(false);
 }
+giftGate.addEventListener('pointerdown', event => {
+  if (birthdayGiftOpened) return;
+  event.stopPropagation();
+  giftPointerId = event.pointerId;
+  try { giftGate.setPointerCapture(event.pointerId); } catch (error) { /* Optional browser support. */ }
+});
+giftGate.addEventListener('pointerup', event => {
+  if (birthdayGiftOpened || giftPointerId !== event.pointerId) return;
+  event.stopPropagation();
+  giftPointerId = null;
+  openBirthdayGift();
+});
+giftGate.addEventListener('pointercancel', event => {
+  if (giftPointerId === event.pointerId) giftPointerId = null;
+});
+giftGate.addEventListener('click', event => {
+  event.stopPropagation();
+  openBirthdayGift();
+});
+
 showBtn.addEventListener('click', beginLetter);
 showBtn.addEventListener('mouseenter', () => { introHover = true; });
 showBtn.addEventListener('mouseleave', () => { introHover = false; });

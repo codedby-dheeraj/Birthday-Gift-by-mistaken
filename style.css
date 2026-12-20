@@ -656,3 +656,339 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, #stage::-webkit-scrollbar {
   #scrapbookEnd .ending-quote { font-size: clamp(10px, min(1.8vh, 1.2vw), 14px); }
 }
 
+
+
+/* -------------------------------------------------------------------------
+   Full-screen birthday gift gate — a dark, pixel-art opening scene.
+   Keep the square edges and stepped highlights in the same visual language
+   as the character-cell birthday animation underneath.
+   ------------------------------------------------------------------------- */
+.gift-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 20000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: 100%;
+  min-width: 100%;
+  height: 100vh;
+  height: 100svh;
+  margin: 0;
+  padding: max(32px, env(safe-area-inset-top)) 22px max(32px, env(safe-area-inset-bottom));
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background:
+    radial-gradient(ellipse at 50% 47%, rgba(104, 28, 65, .32), transparent 38%),
+    radial-gradient(ellipse at 50% 92%, rgba(50, 23, 66, .28), transparent 52%),
+    linear-gradient(180deg, #08040d 0%, #100713 52%, #07040b 100%);
+  color: #f7e7ed;
+  text-align: center;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  isolation: isolate;
+}
+.gift-gate[hidden] { display: none !important; }
+.gift-gate:focus { outline: none; }
+.gift-gate:focus-visible { outline: 2px dashed rgba(242, 168, 192, .9); outline-offset: -10px; }
+.gift-gate::before,
+.gift-gate::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  pointer-events: none;
+}
+/* Pixel stars and a faint grid echo the canvas artwork. */
+.gift-gate::before {
+  opacity: .52;
+  background-image:
+    radial-gradient(2px 2px at 13% 17%, rgba(255,220,232,.92) 98%, transparent),
+    radial-gradient(2px 2px at 76% 13%, rgba(255,205,222,.8) 98%, transparent),
+    radial-gradient(2px 2px at 88% 32%, rgba(255,225,235,.72) 98%, transparent),
+    radial-gradient(2px 2px at 19% 70%, rgba(255,205,222,.68) 98%, transparent),
+    radial-gradient(2px 2px at 72% 83%, rgba(255,225,235,.76) 98%, transparent),
+    radial-gradient(2px 2px at 42% 9%, rgba(255,205,222,.62) 98%, transparent),
+    radial-gradient(2px 2px at 94% 72%, rgba(255,225,235,.7) 98%, transparent),
+    radial-gradient(2px 2px at 7% 48%, rgba(255,205,222,.68) 98%, transparent),
+    linear-gradient(rgba(177, 98, 139, .035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(177, 98, 139, .035) 1px, transparent 1px);
+  background-size: auto, auto, auto, auto, auto, auto, auto, auto, 22px 22px, 22px 22px;
+  animation: giftStarsDrift 10s ease-in-out infinite alternate;
+}
+/* Double inset frame, like a tiny pixel-art game screen. */
+.gift-gate::after {
+  inset: 13px;
+  border: 1px solid rgba(194, 111, 151, .22);
+  outline: 1px solid rgba(194, 111, 151, .08);
+  outline-offset: 5px;
+  box-shadow: inset 0 0 0 5px rgba(105, 47, 84, .06), inset 0 0 70px rgba(134, 42, 88, .09);
+}
+.gift-gate__stars {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(196, 70, 117, .16), transparent 30%),
+    radial-gradient(ellipse at 50% 52%, rgba(91, 45, 123, .12), transparent 48%);
+  animation: giftHalo 5.5s ease-in-out infinite;
+}
+.gift-gate__eyebrow {
+  display: block;
+  margin: 0 0 clamp(19px, 3.5vh, 32px);
+  color: #c58aa5;
+  font: 8px/1.8 "Press Start 2P", "Courier New", monospace;
+  letter-spacing: .08em;
+  text-indent: .08em;
+  text-shadow: 0 0 13px rgba(214, 111, 157, .28);
+}
+.gift-gate__gift-wrap {
+  position: relative;
+  display: block;
+  width: min(250px, 66vw);
+  height: clamp(190px, 31vh, 245px);
+  flex: 0 0 auto;
+  margin: 0 0 clamp(8px, 2vh, 18px);
+  animation: giftFloat 4.2s steps(12, end) infinite;
+}
+.gift-gate__gift {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform-origin: 50% 80%;
+  filter: drop-shadow(0 16px 0 rgba(0,0,0,.22)) drop-shadow(0 24px 22px rgba(0,0,0,.28));
+}
+/* The parcel has hard pixel edges, layered borders and a warm glowing seal. */
+.gift-gate__box {
+  position: absolute;
+  left: 50%;
+  bottom: 27px;
+  width: 142px;
+  height: 105px;
+  overflow: hidden;
+  transform: translateX(-50%);
+  border: 4px solid #4e203d;
+  border-top: 3px solid #df8ca8;
+  border-radius: 0;
+  background:
+    linear-gradient(90deg, transparent 0 39%, rgba(255, 205, 220, .10) 39% 61%, transparent 61%),
+    linear-gradient(180deg, #9d4268 0%, #6d2b53 52%, #401b3e 100%);
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 198, 214, .13),
+    inset 0 -8px 0 rgba(23, 9, 27, .25),
+    0 0 0 3px #1b0d20,
+    0 7px 0 #1b0d20,
+    0 10px 0 #35152f;
+  image-rendering: pixelated;
+}
+.gift-gate__box::before {
+  position: absolute;
+  inset: 7px 8px auto;
+  height: 2px;
+  background: rgba(255, 214, 226, .25);
+  box-shadow: 0 7px 0 rgba(255, 214, 226, .12), 0 76px 0 rgba(255, 214, 226, .1);
+  content: "";
+}
+.gift-gate__box::after {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  color: #f3c0ca;
+  content: "✦";
+  font: 16px/1 Georgia, serif;
+  text-shadow: 0 0 9px rgba(255, 199, 216, .75);
+}
+.gift-gate__box-ribbon {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 25px;
+  transform: translateX(-50%);
+  border-right: 3px solid #7f3b61;
+  border-left: 3px solid #7f3b61;
+  background: linear-gradient(90deg, #c9829a, #f0c0c8 52%, #bc718d);
+  box-shadow: 0 0 13px rgba(244, 171, 195, .22);
+}
+.gift-gate__lid {
+  position: absolute;
+  left: 50%;
+  bottom: 126px;
+  z-index: 3;
+  width: 166px;
+  height: 34px;
+  transform: translateX(-50%);
+  transform-origin: 14% 88%;
+  border: 4px solid #4e203d;
+  border-top: 3px solid #f0b0c0;
+  border-radius: 0;
+  background: linear-gradient(180deg, #be6687 0%, #87385f 100%);
+  box-shadow: inset 0 4px 0 rgba(255,255,255,.12), 0 0 0 3px #1b0d20, 0 5px 0 #35152f;
+}
+.gift-gate__lid-ribbon {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 25px;
+  transform: translateX(-50%);
+  border-right: 3px solid #7f3b61;
+  border-left: 3px solid #7f3b61;
+  background: linear-gradient(90deg, #bc718d, #f0c0c8 52%, #c9829a);
+}
+/* A stepped bow replaces the soft rounded bow from the first version. */
+.gift-gate__bow {
+  position: absolute;
+  top: -25px;
+  z-index: 2;
+  display: block;
+  width: 38px;
+  height: 26px;
+  border: 3px solid #f5cad1;
+  border-radius: 0;
+  background: #a94e73;
+  box-shadow: 0 0 0 3px #4e203d, inset 0 0 0 3px rgba(255, 226, 232, .12);
+}
+.gift-gate__bow--left {
+  left: calc(50% - 39px);
+  transform: rotate(22deg);
+  clip-path: polygon(0 24%, 25% 0, 76% 0, 100% 27%, 100% 76%, 72% 100%, 24% 100%, 0 75%);
+}
+.gift-gate__bow--right {
+  right: calc(50% - 39px);
+  transform: rotate(-22deg);
+  clip-path: polygon(0 27%, 24% 0, 76% 0, 100% 24%, 100% 75%, 76% 100%, 24% 100%, 0 76%);
+}
+.gift-gate__bow-knot {
+  position: absolute;
+  left: 50%;
+  top: -10px;
+  z-index: 4;
+  width: 15px;
+  height: 15px;
+  transform: translateX(-50%);
+  border: 3px solid #f6d5d9;
+  border-radius: 0;
+  background: #d18aa0;
+  box-shadow: 0 0 0 2px #71304f;
+}
+.gift-gate__shadow {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  width: 160px;
+  height: 12px;
+  transform: translateX(-50%);
+  border-radius: 0;
+  background: #030207;
+  box-shadow: 0 0 24px 9px rgba(2, 1, 5, .72);
+}
+.gift-gate__sparkle {
+  position: absolute;
+  z-index: 4;
+  color: #f6d0dc;
+  font-family: "Press Start 2P", monospace;
+  text-shadow: 0 0 12px rgba(255, 169, 199, .8), 0 0 24px rgba(178, 82, 142, .35);
+  animation: giftTwinkle 2.8s steps(8, end) infinite;
+}
+.gift-gate__sparkle--one { top: 25px; left: 15%; font-size: 17px; }
+.gift-gate__sparkle--two { top: 68px; right: 13%; color: #c69be8; font-size: 18px; animation-delay: .55s; }
+.gift-gate__sparkle--three { bottom: 39px; left: 12%; font-size: 13px; animation-delay: 1.1s; }
+.gift-gate__sparkle--four { top: 10px; right: 28%; color: #e7b7a2; font-size: 16px; animation-delay: .8s; }
+.gift-gate__title {
+  display: block;
+  margin: 8px 0 0;
+  color: #f3dce5;
+  font: 600 clamp(13px, 3.2vw, 18px)/1.7 "Press Start 2P", "Courier New", monospace;
+  letter-spacing: .025em;
+  text-shadow: 0 3px 0 #35152f, 0 0 22px rgba(217, 105, 157, .24);
+}
+.gift-gate__subtitle {
+  display: block;
+  margin: 8px 0 0;
+  color: #c59aac;
+  font: 500 clamp(14px, 2.5vw, 16px)/1.45 "Kalam", cursive;
+  letter-spacing: .035em;
+}
+.gift-gate__hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: clamp(29px, 5.8vh, 46px);
+  color: #e6b3c7;
+  font: 8px/1.8 "Press Start 2P", "Courier New", monospace;
+  letter-spacing: .04em;
+  text-indent: .04em;
+  text-shadow: 0 0 12px rgba(208, 105, 153, .25);
+  animation: giftHintPulse 2.5s steps(8, end) infinite;
+}
+.gift-gate__hint-line {
+  display: block;
+  width: clamp(16px, 4vw, 30px);
+  height: 2px;
+  background: #9d5578;
+  box-shadow: 0 3px 0 rgba(157, 85, 120, .25);
+}
+.gift-gate__hint-line:last-child { transform: rotate(180deg); }
+.gift-gate.is-opening {
+  pointer-events: none;
+  animation: giftGateFade 1.62s .66s cubic-bezier(.18,.72,.18,1) forwards;
+}
+.gift-gate.is-opening .gift-gate__lid { animation: giftLidOpen 1.62s cubic-bezier(.16,.72,.18,1) forwards; }
+.gift-gate.is-opening .gift-gate__gift { animation: giftBoxLift 1.55s .12s cubic-bezier(.2,.75,.2,1) forwards; }
+.gift-gate.is-opening .gift-gate__sparkle { animation: giftSparkleBurst 1.72s ease-out forwards; }
+.gift-gate.is-opening .gift-gate__stars { animation: giftOpeningGlow 1.9s ease-out forwards; }
+.gift-gate.is-opening .gift-gate__eyebrow,
+.gift-gate.is-opening .gift-gate__title,
+.gift-gate.is-opening .gift-gate__subtitle,
+.gift-gate.is-opening .gift-gate__hint { animation: giftTextOut .72s .12s ease forwards; }
+@keyframes giftFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes giftHalo { 0%,100% { opacity: .5; transform: scale(.97); } 50% { opacity: .95; transform: scale(1.035); } }
+@keyframes giftStarsDrift { from { opacity: .28; transform: translate3d(0,0,0); } to { opacity: .62; transform: translate3d(0,-7px,0); } }
+@keyframes giftTwinkle { 0%,100% { opacity: .42; transform: scale(.86) translateY(0); } 50% { opacity: 1; transform: scale(1.12) translateY(-3px); } }
+@keyframes giftHintPulse { 0%,100% { opacity: .68; } 50% { opacity: 1; } }
+@keyframes giftLidOpen {
+  0% { transform: translateX(-50%) rotate(0) translateY(0); }
+  48% { transform: translateX(-50%) rotate(-25deg) translate(-15px,-30px); }
+  100% { transform: translateX(-50%) rotate(-46deg) translate(-42px,-68px); opacity: .08; }
+}
+@keyframes giftBoxLift { 0% { transform: translateY(0) scale(1); } 45% { transform: translateY(-15px) scale(1.045); } 100% { transform: translateY(-30px) scale(.92); } }
+@keyframes giftSparkleBurst { 0% { opacity: 0; transform: scale(.4); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-64px) scale(1.8) rotate(28deg); } }
+@keyframes giftTextOut { to { opacity: 0; transform: translateY(-12px); } }
+@keyframes giftOpeningGlow { 0% { opacity: .6; } 35% { opacity: 1; transform: scale(1.14); } 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes giftGateFade { 0% { opacity: 1; visibility: visible; transform: scale(1); } 100% { opacity: 0; visibility: hidden; transform: scale(1.035); } }
+@media (max-width: 560px) {
+  .gift-gate__eyebrow { font-size: 7px; letter-spacing: .04em; }
+  .gift-gate__gift-wrap { width: min(220px, 68vw); height: clamp(175px, 28vh, 220px); }
+  .gift-gate__title { font-size: clamp(11px, 3.4vw, 15px); }
+  .gift-gate__hint { font-size: 7px; gap: 8px; letter-spacing: 0; }
+}
+@media (max-height: 560px) {
+  .gift-gate { justify-content: center; padding-top: 18px; padding-bottom: 18px; }
+  .gift-gate__eyebrow { margin-bottom: 6px; }
+  .gift-gate__gift-wrap { height: 155px; width: 190px; margin-bottom: 0; transform: scale(.86); }
+  .gift-gate__title { font-size: 11px; }
+  .gift-gate__hint { margin-top: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gift-gate__stars, .gift-gate__gift-wrap, .gift-gate__sparkle, .gift-gate__hint { animation: none !important; }
+  .gift-gate.is-opening,
+  .gift-gate.is-opening .gift-gate__lid,
+  .gift-gate.is-opening .gift-gate__gift,
+  .gift-gate.is-opening .gift-gate__sparkle,
+  .gift-gate.is-opening .gift-gate__stars,
+  .gift-gate.is-opening .gift-gate__eyebrow,
+  .gift-gate.is-opening .gift-gate__title,
+  .gift-gate.is-opening .gift-gate__subtitle,
+  .gift-gate.is-opening .gift-gate__hint { animation-duration: .01ms !important; animation-delay: 0ms !important; }
+}

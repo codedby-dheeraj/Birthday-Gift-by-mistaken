@@ -992,3 +992,221 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, #stage::-webkit-scrollbar {
   .gift-gate.is-opening .gift-gate__subtitle,
   .gift-gate.is-opening .gift-gate__hint { animation-duration: .01ms !important; animation-delay: 0ms !important; }
 }
+
+/* -------------------------------------------------------------------------
+   Pink pixel gift gate refresh.
+   Visual-only overrides: the existing HTML classes and JavaScript opening
+   trigger (.is-opening) stay exactly the same. Everything above is preserved.
+   ------------------------------------------------------------------------- */
+:root,
+html,
+body,
+#stage,
+canvas {
+  background: #020103 !important;
+}
+
+.gift-gate {
+  background: #020103 !important;
+  color: #ffeaf3;
+}
+
+/* Remove the old star field and decorative frame so the screen reads as
+   nearly-black; the only colored light comes from the present itself. */
+.gift-gate::before,
+.gift-gate::after {
+  display: none !important;
+  background: none !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+}
+
+.gift-gate__stars {
+  background: none !important;
+  animation: none !important;
+  opacity: 0 !important;
+}
+
+.gift-gate__eyebrow {
+  color: #d69bb6;
+  text-shadow: 0 0 8px rgba(228, 132, 176, .16);
+}
+
+/* The gift shakes in place until the existing JavaScript adds .is-opening. */
+.gift-gate__gift-wrap {
+  --gift-wrap-scale: 1;
+  animation: giftShake .64s steps(2, end) infinite !important;
+  transform-origin: 50% 76%;
+  will-change: transform;
+}
+
+/* A compact pink halo sits directly behind the present, not across the page. */
+.gift-gate__gift {
+  filter:
+    drop-shadow(0 12px 0 rgba(0, 0, 0, .44))
+    drop-shadow(0 13px 11px rgba(0, 0, 0, .42));
+}
+.gift-gate__gift::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 13%;
+  right: 13%;
+  top: 24%;
+  bottom: 8%;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 58%,
+    rgba(233, 91, 157, .17) 0%,
+    rgba(191, 57, 121, .09) 42%,
+    transparent 76%);
+  filter: blur(13px);
+}
+
+/* Pink parcel: square corners, stepped highlight bands and dark pixel outline. */
+.gift-gate__box {
+  border: 4px solid #5b2043;
+  border-top: 3px solid #ffe0ed;
+  background:
+    linear-gradient(90deg,
+      transparent 0 33%,
+      rgba(255, 225, 239, .30) 33% 39%,
+      rgba(255, 188, 218, .94) 39% 61%,
+      rgba(255, 225, 239, .24) 61% 67%,
+      transparent 67%),
+    linear-gradient(180deg,
+      #f7b9d5 0%,
+      #e987b7 18%,
+      #d65b98 58%,
+      #a83d79 100%);
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 239, 247, .30),
+    inset 0 8px 0 rgba(255, 239, 247, .10),
+    inset 0 -9px 0 rgba(75, 19, 54, .22),
+    0 0 0 3px #160914,
+    0 7px 0 #160914,
+    0 10px 0 #321126,
+    0 0 17px rgba(225, 79, 145, .20);
+}
+.gift-gate__box::before {
+  inset: 7px 8px auto;
+  height: 2px;
+  background: rgba(255, 244, 249, .56);
+  box-shadow:
+    0 7px 0 rgba(255, 230, 241, .26),
+    0 76px 0 rgba(255, 220, 236, .18);
+}
+.gift-gate__box::after {
+  right: 12px;
+  bottom: 12px;
+  color: #fff0f7;
+  text-shadow: 2px 2px 0 #a83d79, 0 0 7px rgba(255, 226, 241, .55);
+}
+
+.gift-gate__box-ribbon,
+.gift-gate__lid-ribbon {
+  border-right: 3px solid #a84979;
+  border-left: 3px solid #a84979;
+  background: linear-gradient(90deg, #e78bb5 0%, #ffe0ed 48%, #f4afd0 100%);
+  box-shadow: 0 0 8px rgba(255, 170, 207, .16);
+}
+
+/* Matching lid and stepped bow. The lid will swing/pop toward the right. */
+.gift-gate__lid {
+  border: 4px solid #5b2043;
+  border-top: 3px solid #fff0f7;
+  background: linear-gradient(180deg, #ffd7e8 0%, #ed91bd 23%, #cb568f 100%);
+  box-shadow:
+    inset 0 4px 0 rgba(255, 255, 255, .22),
+    inset 0 -5px 0 rgba(91, 24, 62, .13),
+    0 0 0 3px #160914,
+    0 5px 0 #321126,
+    0 0 12px rgba(225, 79, 145, .16);
+  transform-origin: 14% 88%;
+}
+.gift-gate__bow {
+  border: 3px solid #ffe3ef;
+  background: #ed91bd;
+  box-shadow:
+    0 0 0 3px #5b2043,
+    inset 0 0 0 3px rgba(255, 248, 251, .22);
+}
+.gift-gate__bow-knot {
+  border: 3px solid #fff0f7;
+  background: #f6b8d5;
+  box-shadow: 0 0 0 2px #8e3565;
+}
+
+.gift-gate__shadow {
+  width: 150px;
+  height: 9px;
+  background: #010102;
+  box-shadow: 0 0 19px 7px rgba(226, 80, 147, .10);
+}
+
+/* Keep the presentation simple: no floating stars around the box. */
+.gift-gate__sparkle {
+  display: none !important;
+}
+.gift-gate__title {
+  color: #ffe6f0;
+  text-shadow: 0 2px 0 #4b1938, 0 0 12px rgba(227, 111, 164, .15);
+}
+.gift-gate__subtitle {
+  color: #d4a0b8;
+}
+.gift-gate__hint {
+  color: #f0b9d1;
+  text-shadow: 0 0 8px rgba(221, 105, 158, .13);
+}
+.gift-gate__hint-line {
+  background: #ad527e;
+  box-shadow: 0 2px 0 rgba(173, 82, 126, .18);
+}
+
+/* Stop the shake as the existing opening sequence takes over. */
+.gift-gate.is-opening .gift-gate__gift-wrap {
+  animation: none !important;
+  transform: scale(var(--gift-wrap-scale, 1));
+}
+.gift-gate.is-opening .gift-gate__lid {
+  animation: giftLidOpen 1.62s cubic-bezier(.16, .72, .18, 1) forwards;
+}
+
+@keyframes giftShake {
+  0%, 100% {
+    transform: scale(var(--gift-wrap-scale, 1)) translate(0, 0) rotate(0deg);
+  }
+  20% {
+    transform: scale(var(--gift-wrap-scale, 1)) translate(-2px, 1px) rotate(-1deg);
+  }
+  40% {
+    transform: scale(var(--gift-wrap-scale, 1)) translate(2px, -1px) rotate(1deg);
+  }
+  60% {
+    transform: scale(var(--gift-wrap-scale, 1)) translate(-1px, 1px) rotate(-.7deg);
+  }
+  80% {
+    transform: scale(var(--gift-wrap-scale, 1)) translate(2px, 0) rotate(.8deg);
+  }
+}
+
+/* Keep the compact layout and its scale on short phone screens. */
+@media (max-width: 560px) {
+  .gift-gate__eyebrow { color: #dca4be; }
+  .gift-gate__gift-wrap { width: min(220px, 68vw); }
+  .gift-gate__title { color: #ffe6f0; }
+  .gift-gate__hint { color: #f0b9d1; }
+}
+@media (max-height: 560px) {
+  .gift-gate__gift-wrap { --gift-wrap-scale: .86; }
+  .gift-gate.is-opening .gift-gate__gift-wrap { transform: scale(.86); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gift-gate__gift-wrap {
+    animation: none !important;
+    transform: scale(var(--gift-wrap-scale, 1));
+  }
+  .gift-gate.is-opening .gift-gate__gift-wrap { animation: none !important; }
+}

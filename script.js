@@ -28,7 +28,7 @@ const SCRAPBOOK_TEXT = {
   p1_paragraph3: "Growing up is all fun until you realise you're supposed to know what you're doing. So here's a suggestion: enjoy the cake, take too many pictures, laugh at the dumbest jokes",
   p1_note2: "your day, your little moment",
   p1_note1: "This much effort deserves at least a smile ♡.",
-  p1_footer: "♡",
+  p1_footer: "",
   p2_topline: "",
   p2_label: "a whole day just for you ♡",
   p2_kicker: "one of a kind · always",
@@ -66,7 +66,7 @@ const SCRAPBOOK_TEXT = {
   p3_note6: "a walking reminder that patience is important",
   p3_date: "21 · DECember · 2026",
   p3_footer: "made with a little extra thought, just for you. ♡",
-  ending_quote: "And just like that, a little moment became a memory worth keeping”",
+  ending_quote: "This is my way of saying you matter”",
   ending_note: "i did my best to create this ♡"
 };
 

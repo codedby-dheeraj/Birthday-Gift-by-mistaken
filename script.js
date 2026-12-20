@@ -33,7 +33,7 @@ const SCRAPBOOK_TEXT = {
   p2_label: "a whole day just for you ♡",
   p2_kicker: "one of a kind · always",
   p2_stamp: "DATE\n21/Dec\n♡ {age} ♡",
-  p2_paragraph1: "Don't know what things will look like in the future, but I'm happy that you're a part of my life right now.",
+  p2_paragraph1: "Don't know what things will look like in the future, but I'm happy that you're a part of my life right now. That's something I don't want to take for granted.",
   p2_paragraph2: "And I hope we get to look back at these little moments years from now and smile, remembering how young we were, the silly conversations, the unexpected laughs and all those tiny things that somehow became worth remembering.",
   p2_paragraph3: "",
   p2_paragraph4: "",
@@ -66,7 +66,7 @@ const SCRAPBOOK_TEXT = {
   p3_note6: "a walking reminder that patience is important",
   p3_date: "21 · DECember · 2026",
   p3_footer: "made with a little extra thought, just for you. ♡",
-  ending_quote: "this is my way of saying you matter”",
+  ending_quote: "And just like that, a little moment became a memory worth keeping”",
   ending_note: "i did my best to create this ♡"
 };
 
@@ -119,16 +119,14 @@ applyScrapbookText();
 // END OF YOUR SCRAPBOOK WORDS — THE ANIMATION CODE BELOW IS NOT FOR EDITING
 // ================================================================
 
-
-
 // The Python original uses an 8-point bold monospace font. Tkinter's exact
 // font metrics are platform-dependent; this browser port uses the closest
 // available monospace face and retains the source's character-cell renderer.
 const FONT_SIZE = 8 * 96 / 72;
 const FONT_STACK = '"Cascadia Mono", Consolas, "Courier New", monospace';
 const BASE_CANVAS_FONT = `bold ${FONT_SIZE}px ${FONT_STACK}`;
-const INTRO_HEAD_FONT = `bold ${Math.max(8, FONT_SIZE * 0.88)}px "Press Start 2P", ${FONT_STACK}`;
-const INTRO_BODY_FONT = `600 ${Math.max(10, FONT_SIZE * 1.08)}px "Pixelify Sans", ${FONT_STACK}`;
+const INTRO_HEAD_FONT = `bold ${Math.max(8, FONT_SIZE * 1.16)}px "Press Start 2P", ${FONT_STACK}`;
+const INTRO_BODY_FONT = `600 ${Math.max(10, FONT_SIZE * 1.30)}px "Pixelify Sans", ${FONT_STACK}`;
 const FPS = 30;
 const D2R = Math.PI / 180;
 const T_ENV_IN = 1.6;
@@ -239,7 +237,37 @@ class PythonRandom {
 const rng = new PythonRandom(21);
 
 const canvas = document.getElementById('art');
-const ctx = canvas.getContext('2d', { alpha: false });
+const ctx = canvas.getContext('2d', { alpha: true });
+// A separate viewport-sized canvas carries only the animated galaxy. Keeping it
+// behind the original art canvas lets the existing animation stay transparent
+// and preserves every original character-cell, button and transition.
+const galaxyCanvas = document.createElement('canvas');
+galaxyCanvas.id = 'pixel-galaxy-background';
+galaxyCanvas.setAttribute('aria-hidden', 'true');
+Object.assign(galaxyCanvas.style, {
+  position: 'fixed', inset: '0', width: '100vw', height: '100vh',
+  display: 'block', zIndex: '0', pointerEvents: 'none'
+});
+document.body.insertBefore(galaxyCanvas, document.body.firstChild);
+const galaxyCtx = galaxyCanvas.getContext('2d', { alpha: false });
+const stageForGalaxy = document.getElementById('stage');
+if (stageForGalaxy) {
+  stageForGalaxy.style.zIndex = '1';
+  // The supplied stylesheet marks the stage background !important. Override
+  // that rule so the full-screen galaxy behind it is actually visible.
+  stageForGalaxy.style.setProperty('background', 'transparent', 'important');
+}
+canvas.style.position = 'relative';
+canvas.style.zIndex = '1';
+// The global canvas rule also uses !important; a normal inline assignment is
+// not enough to make the foreground art canvas transparent.
+canvas.style.setProperty('background', 'transparent', 'important');
+const giftGateForGalaxy = document.getElementById('giftGate');
+if (giftGateForGalaxy) {
+  // Keep the gift illustration and its opening animation, but let the stars
+  // show through the full-screen gate instead of covering them with black.
+  giftGateForGalaxy.style.setProperty('background', 'transparent', 'important');
+}
 ctx.font = BASE_CANVAS_FONT;
 ctx.imageSmoothingEnabled = false;
 ctx.textAlign = 'center';
@@ -946,7 +974,6 @@ function drawClick(t, dt, out) {
   bits = alive;
 }
 
-
 // The legacy Canvas parchment has been removed; the scrapbook is the only letter page.
 const LETTER_PAGE_COUNT = 3;
 let currentLetterPage = 0;
@@ -967,8 +994,6 @@ const scrapbookNavCount = document.getElementById('scrapbookNavCount');
 const scrapbookEnd = document.getElementById('scrapbookEnd');
 const scrapbookBurnFx = document.getElementById('scrapbookBurnFx');
 const scrapbookBurnCtx = scrapbookBurnFx.getContext('2d');
-const scrapbookBurnBackdrop = document.getElementById('scrapbookBurnBackdrop');
-const scrapbookBurnBackdropCtx = scrapbookBurnBackdrop.getContext('2d', { alpha: false });
 let scrapbookVisible = false;
 let scrapbookBurning = false;
 let scrapbookFinished = false;
@@ -992,6 +1017,13 @@ function positionScrapbook() {
   const pageFrame = narrow
     ? { left: 0.055, top: 0.07, right: 0.315, bottom: 0.07 }
     : { left: 0.075, top: 0.07, right: 0.345, bottom: 0.07 };
+  // Scale the complete scrapbook after layout, preserving the exact internal
+  // positions and proportions of every word, sticker, note and page element.
+  const scrapbookScale = narrow ? 1.09 : 1.17;
+  scrapbookWrap.style.scale = String(scrapbookScale);
+  scrapbookWrap.style.transformOrigin = '50% 50%';
+  scrapbookEnd.style.scale = String(scrapbookScale);
+  scrapbookEnd.style.transformOrigin = '50% 50%';
   const left = canvasRect.left - stageRect.left + canvasRect.width * pageFrame.left;
   const top = canvasRect.top - stageRect.top + canvasRect.height * pageFrame.top;
   const width = canvasRect.width * (1 - pageFrame.left - pageFrame.right);
@@ -1001,6 +1033,17 @@ function positionScrapbook() {
   scrapbookWrap.style.width = `${width}px`;
   scrapbookWrap.style.height = `${height}px`;
   scrapbookWrap.style.minHeight = '0px';
+
+  // A separate local black backing sits behind the page and remains in place
+  // as the page burns. It masks the underlying art only within the paper area.
+  const visualWidth = width * scrapbookScale;
+  const visualHeight = height * scrapbookScale;
+  const visualLeft = left - (visualWidth - width) / 2;
+  const visualTop = top - (visualHeight - height) / 2;
+  scrapbookRoot.style.setProperty('--scrapbook-backdrop-left', `${visualLeft}px`);
+  scrapbookRoot.style.setProperty('--scrapbook-backdrop-top', `${visualTop}px`);
+  scrapbookRoot.style.setProperty('--scrapbook-backdrop-width', `${visualWidth}px`);
+  scrapbookRoot.style.setProperty('--scrapbook-backdrop-height', `${visualHeight}px`);
 
   // The ending copy must occupy the same exact page rectangle that was just burned.
   // Using the measured paper bounds prevents it from drifting outside the canvas
@@ -1020,12 +1063,19 @@ function positionScrapbookControls() {
   const rect=canvas.getBoundingClientRect();
   const stageRect=stage.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
-  // Keep the two button slots fixed beneath the right-side flower.
-  // Previous always occupies the left slot; Next and Finish share the right slot.
+  // Keep the controls in the open area beside the enlarged paper. The page
+  // itself is scaled as a single object; only this separate control strip is
+  // nudged enough to avoid overlapping its enlarged right edge.
   scrapbookGuide.style.display='none';
-  scrapbookNav.style.left=`${rect.left-stageRect.left+rect.width*.665}px`;
+  const wrapRect = scrapbookWrap.getBoundingClientRect();
+  const narrow = rect.width < 480;
+  const navWidth = rect.width * (narrow ? 0.25 : 0.292);
+  const desiredLeft = wrapRect.right - stageRect.left + rect.width * 0.012;
+  const maxLeft = rect.left - stageRect.left + rect.width * 0.985 - navWidth;
+  const minLeft = rect.left - stageRect.left + rect.width * 0.62;
+  scrapbookNav.style.left=`${Math.max(minLeft, Math.min(desiredLeft, maxLeft))}px`;
   scrapbookNav.style.top=`${rect.top-stageRect.top+rect.height*.842}px`;
-  scrapbookNav.style.width=`${rect.width*.325}px`;
+  scrapbookNav.style.width=`${navWidth}px`;
   scrapbookNav.style.minHeight=`${Math.max(32,rect.height*.052)}px`;
 }
 function updatePageScrollIndicator(page) {
@@ -1164,6 +1214,7 @@ function flipScrapbookPage(direction) {
 function revealScrapbook() {
   if (scrapbookVisible) return;
   scrapbookVisible = true;
+  scrapbookRoot.classList.remove('is-finished');
   scrapbookBurning = false;
   scrapbookFinished = false;
   scrapbookPageIndex = 0;
@@ -1173,8 +1224,6 @@ function revealScrapbook() {
   scrapbookWrap.style.display='';
   scrapbookBurnFx.style.display='none';
   scrapbookBurnCtx.clearRect(0,0,scrapbookBurnFx.width,scrapbookBurnFx.height);
-  scrapbookBurnBackdrop.style.display='none';
-  scrapbookBurnBackdropCtx.clearRect(0,0,scrapbookBurnBackdrop.width,scrapbookBurnBackdrop.height);
   scrapbookEnd.classList.remove('is-visible');
   scrapbookEnd.setAttribute('aria-hidden','true');
   updateScrapbookControls();
@@ -1204,7 +1253,6 @@ scrapbookNavPrev.addEventListener('click',()=>flipScrapbookPage(-1));
 scrapbookNavNext.addEventListener('click',()=>flipScrapbookPage(1));
 function positionScrapbookBurnFx() {
   const wrapRect=scrapbookWrap.getBoundingClientRect();
-  const artRect=canvas.getBoundingClientRect();
   const rootRect=scrapbookRoot.getBoundingClientRect();
   const dpr=Math.max(1,Math.min(2,window.devicePixelRatio||1));
   scrapbookBurnFx.style.left=`${wrapRect.left-rootRect.left}px`;
@@ -1216,68 +1264,8 @@ function positionScrapbookBurnFx() {
   scrapbookBurnCtx.setTransform(dpr,0,0,dpr,0,0);
   scrapbookBurnCtx.imageSmoothingEnabled=false;
 
-  // Match the full canvas rectangle exactly. The burn mask then reveals this
-  // live galaxy layer rather than the nearly-black page-stage background.
-  scrapbookBurnBackdrop.style.left=`${artRect.left-rootRect.left}px`;
-  scrapbookBurnBackdrop.style.top=`${artRect.top-rootRect.top}px`;
-  scrapbookBurnBackdrop.style.width=`${artRect.width}px`;
-  scrapbookBurnBackdrop.style.height=`${artRect.height}px`;
-  scrapbookBurnBackdrop.width=Math.max(1,canvas.width);
-  scrapbookBurnBackdrop.height=Math.max(1,canvas.height);
-  scrapbookBurnBackdropCtx.setTransform(1,0,0,1,0,0);
-  scrapbookBurnBackdropCtx.imageSmoothingEnabled=false;
+  // Only the flame edge is rendered here; the live galaxy remains below it.
   return {width:wrapRect.width,height:wrapRect.height};
-}
-const burnNebulaRng = new PythonRandom(19072028);
-const burnNebulaDust = Array.from({length:260},()=>({
-  x:burnNebulaRng.uniform(.06,.96), y:burnNebulaRng.uniform(.05,.96),
-  size:burnNebulaRng.random()<.86?1:2,
-  color:[[.98,.83,.70],[.77,.72,1],[.95,.62,.78],[.54,.72,1]][burnNebulaRng.randrange(4)],
-  alpha:burnNebulaRng.uniform(.12,.34), phase:burnNebulaRng.uniform(0,Math.PI*2)
-}));
-function drawScrapbookBurnNebula(bg) {
-  // A little extra pixel-nebula is revealed beneath the dark paper so the
-  // burn never exposes an empty black rectangle. It follows the same cell grid.
-  bg.setTransform(DPR,0,0,DPR,0,0);
-  bg.globalCompositeOperation='screen';
-  for(let r=0;r<ROWS;r++){
-    for(let c=0;c<COLS;c++){
-      const x=(c+.5)/COLS, y=(r+.5)/ROWS;
-      const cloudA=.78*Math.exp(-((((x-.28)/.25)**2)+(((y-.24)/.28)**2))*1.35);
-      const cloudB=.86*Math.exp(-((((x-.47)/.24)**2)+(((y-.54)/.27)**2))*1.35);
-      const cloudC=.74*Math.exp(-((((x-.27)/.25)**2)+(((y-.82)/.20)**2))*1.45);
-      const cloudD=.60*Math.exp(-((((x-.78)/.20)**2)+(((y-.40)/.26)**2))*1.4);
-      const density=clamp((cloudA+cloudB+cloudC+cloudD)*(0.88+0.12*Math.sin(c*1.71+r*2.13)));
-      if(density<.035)continue;
-      let color=mix([.12,.055,.34],[.26,.12,.52],clamp(cloudA+cloudB));
-      color=mix(color,[.48,.13,.38],clamp(cloudC*.85));
-      color=mix(color,[.08,.24,.52],clamp(cloudD*.82));
-      bg.globalAlpha=clamp(.10+density*.48,0,.52);
-      bg.fillStyle=hexc(color);
-      bg.fillRect(c*CW,r*CH,Math.ceil(CW),Math.ceil(CH));
-    }
-  }
-  // Tiny warm and pearl pixels give the revealed cloud a star-dusted texture.
-  for(const mote of burnNebulaDust){
-    const twinkle=.68+.32*Math.sin(fxClock*1.25+mote.phase);
-    bg.globalAlpha=mote.alpha*twinkle;
-    bg.fillStyle=hexc(mote.color);
-    const size=mote.size*(Math.min(CW,CH)*.22);
-    bg.fillRect(Math.round(mote.x*W),Math.round(mote.y*H),Math.max(1,size),Math.max(1,size));
-  }
-  bg.globalAlpha=1;
-  bg.globalCompositeOperation='source-over';
-  bg.setTransform(1,0,0,1,0,0);
-}
-function syncScrapbookBurnBackdrop() {
-  if (!scrapbookBurnBackdrop.width || !scrapbookBurnBackdrop.height) return;
-  const bg=scrapbookBurnBackdropCtx;
-  bg.setTransform(1,0,0,1,0,0);
-  bg.clearRect(0,0,scrapbookBurnBackdrop.width,scrapbookBurnBackdrop.height);
-  // Mirror the original live Canvas first, preserving the fireworks and flower.
-  bg.drawImage(canvas,0,0,scrapbookBurnBackdrop.width,scrapbookBurnBackdrop.height);
-  // Then illuminate the galaxy cells underneath the sheet as it is consumed.
-  drawScrapbookBurnNebula(bg);
 }
 function finishScrapbook() {
   if (!scrapbookVisible || scrapbookPageIndex!==scrapbookPages.length-1 || scrapbookBurning || scrapbookFinished) return;
@@ -1287,10 +1275,8 @@ function finishScrapbook() {
   scrapbookGuide.style.display='none';
   scrapbookNav.style.display='none';
   scrapbookWrap.classList.add('is-burning');
-  scrapbookBurnBackdrop.style.display='block';
   scrapbookBurnFx.style.display='block';
   const {width,height}=positionScrapbookBurnFx();
-  syncScrapbookBurnBackdrop();
   const burnRng=new PythonRandom(19072026);
   const particles=[];
   const duration=2850;
@@ -1362,6 +1348,8 @@ function finishScrapbook() {
     g.clearRect(0,0,width,height);
     scrapbookBurning=false;
     scrapbookFinished=true;
+    // The page-only dark backing fades away as the final galaxy scene appears.
+    scrapbookRoot.classList.add('is-finished');
     scrapbookEnd.setAttribute('aria-hidden','false');
     scrapbookEnd.classList.add('is-visible');
   }
@@ -1386,7 +1374,6 @@ scrapbookRoot.addEventListener('pointerup', event => {
   scrapPointerStart = null;
   if (Math.abs(dx) > 70 && Math.abs(dy) < 65) flipScrapbookPage(dx < 0 ? 1 : -1);
 });
-
 
 function updatePageNav(visible) {
   if (!visible) {
@@ -1744,6 +1731,7 @@ function drawFireworks(out) {
 }
 
 function render(t, dt) {
+  ctx.clearRect(0, 0, W, H);
   // Keep the pixel-art canvas alive after the scrapbook appears so the galaxy,
   // tiny falling background pixels, fireworks and the page-matched flower keep moving.
   frame++;
@@ -1932,13 +1920,9 @@ function render(t, dt) {
   if (alternateFlowerActive) drawAlternateFlower(activeFlowerVariant, t);
   const pageReady = t >= T_FIRE_END + 0.18;
   if (pageReady) revealScrapbook();
-  if ((scrapbookBurning || scrapbookFinished) && scrapbookBurnBackdrop.style.display !== 'none') {
-    syncScrapbookBurnBackdrop();
-  }
   updatePageNav(false);
   items = out;
 }
-
 
 // ---------------------------------------------------------------------------
 // Birthday opening scene. It uses the exact same character-cell canvas,
@@ -1947,6 +1931,39 @@ function render(t, dt) {
 // right-side rose; the scrapbook pages replace only the parchment after the burn.
 // ---------------------------------------------------------------------------
 const showBtn = document.getElementById('showBtn');
+
+// The HTML/CSS already define the gift-box opening animation, but the source
+// project was missing the event that starts it. Support both mouse/touch and
+// keyboard activation; hide the gate only after its lid/fade animation ends.
+const giftGate = document.getElementById('giftGate');
+if (giftGate) {
+  let giftGateOpening = false;
+  let giftGateHidden = false;
+  const hideGiftGate = () => {
+    if (giftGateHidden) return;
+    giftGateHidden = true;
+    giftGate.hidden = true;
+    giftGate.setAttribute('aria-hidden', 'true');
+    giftGate.removeAttribute('aria-busy');
+  };
+  const openGiftGate = event => {
+    // This is an opening gesture, not a firework click on the canvas below.
+    if (event) event.stopPropagation();
+    if (giftGateOpening || giftGateHidden) return;
+    giftGateOpening = true;
+    giftGate.classList.add('is-opening');
+    giftGate.setAttribute('aria-busy', 'true');
+    // animationend is the normal path; this timeout is a robust fallback for
+    // reduced-motion settings or browsers that suppress animation events.
+    window.setTimeout(hideGiftGate, 2500);
+  };
+  giftGate.addEventListener('pointerdown', openGiftGate, { passive: true });
+  giftGate.addEventListener('click', openGiftGate);
+  giftGate.addEventListener('animationend', event => {
+    if (event.target === giftGate && event.animationName === 'giftGateFade') hideGiftGate();
+  });
+}
+
 const introRng = new PythonRandom(190721);
 const INTRO_COLORS = {
   pink: [1.00, 0.48, 0.70],
@@ -1958,8 +1975,8 @@ const INTRO_COLORS = {
   blue: [0.42, 0.58, 0.92]
 };
 const introButton = {
-  cols: 24,
-  rows: 3,
+  cols: 30,
+  rows: 4,
   get leftCol() { return Math.floor((COLS - this.cols) / 2); },
   get topRow() { return Math.floor(ROWS * 0.755); },
   get x() { return this.leftCol * CW; },
@@ -2009,116 +2026,303 @@ function drawIntroLines(out, lines, progress, centerRow, options = {}) {
   let index = 0;
   for (let li = 0; li < lines.length; li++) {
     const line = lines[li];
-    const startCol = Math.floor((COLS - line.text.length) / 2);
+    const fontKind = line.font === 'head' ? 'head' : 'body';
+    ctx.font = fontKind === 'head' ? INTRO_HEAD_FONT : INTRO_BODY_FONT;
+    const maxGlyphWidth = Array.from(line.text).reduce((m, ch) => Math.max(m, ctx.measureText(ch).width), 0);
+    const preferredStep = Math.max(1.16, (maxGlyphWidth / CW) * 1.12);
+    const availableColumns = Math.max(1, COLS - 8);
+    const spacing = line.text.length > 1
+      ? Math.min(preferredStep, (availableColumns - 1) / (line.text.length - 1))
+      : 1;
+    const lineSpan = line.text.length > 1 ? (line.text.length - 1) * spacing + 1 : 1;
+    const startCol = (COLS - lineSpan) / 2;
     const row = startRow + li * lineGap;
     for (let j = 0; j < line.text.length; j++, index++) {
       if (index >= visible) continue;
       const rank = hash01(index * 173 + li * 811 + 37);
-      const c = startCol + j;
+      const c = Math.round(startCol + j * spacing);
       if (rank < dissolve) {
         if (rank > dissolve - 0.12 && line.text[j] !== ' ') {
-          introCell(out, row + (rank > 0.5 ? -1 : 1), c, rank > 0.5 ? '+' : '.', sc(line.color, 0.58 * alpha), line.font);
+          introCell(out, row + (rank > 0.5 ? -1 : 1), c, rank > 0.5 ? '+' : '.', sc(line.color, 0.58 * alpha), fontKind);
         }
         continue;
       }
       if (line.text[j] === ' ') continue;
       const color = alpha < 0.999 ? mix(BG, line.color, alpha) : line.color;
-      introCell(out, row, c, line.text[j], color, line.font);
+      introCell(out, row, c, line.text[j], color, fontKind);
     }
   }
+  ctx.font = BASE_CANVAS_FONT;
 }
-// Deterministic pixel-galaxy background shared by the intro and letter scenes.
-// The nebula is built from quantized character-cell blocks; stars are crisp
-// pixel clusters, never blurred gradients or smooth vector particles.
+// Full-viewport, pixel-rendered galaxy shared by the intro and letter scenes.
+// The static nebula is rasterized once on resize; stars and luminous trails
+// animate on a separate pass so the original foreground animation is untouched.
 const galaxyRng = new PythonRandom(19071928);
-const GALAXY_CELLS = [];
-const GALAXY_STARS = [];
+let galaxyWidth = 1, galaxyHeight = 1, galaxyDpr = 1;
+let galaxyStaticCanvas = document.createElement('canvas');
+let galaxyStars = [];
+let galaxyStreams = [];
+let galaxyShooters = [];
 const GALAXY_STAR_COLORS = [
-  [0.46, 0.57, 0.94], [0.67, 0.48, 0.91], [0.94, 0.55, 0.73],
-  [0.40, 0.72, 0.84], [0.94, 0.76, 0.52], [0.69, 0.76, 1.00]
+  [0.80, 0.87, 1.00], [0.91, 0.94, 1.00], [0.72, 0.80, 0.96],
+  [0.98, 0.98, 1.00], [0.75, 0.84, 0.91], [0.91, 0.90, 0.88]
 ];
 
-for (let r = 0; r < ROWS; r++) {
-  for (let c = 0; c < COLS; c++) {
-    const x = (c + 0.5) / COLS;
-    const y = (r + 0.5) / ROWS;
-    const spine = 0.69 - 0.40 * x + 0.035 * Math.sin(x * 9.2);
-    const width = 0.115 + 0.025 * Math.sin(x * 6.4 + 0.8);
-    const dist = (y - spine) / width;
-    const noise = 0.5 + 0.5 * vn(x * 5.4 + 21.0, y * 5.1 + 8.0);
-    const band = Math.exp(-dist * dist * 1.12) * (0.20 + 0.78 * noise);
-    const cloudA = 0.72 * Math.exp(-((((x - 0.18) / 0.18) ** 2) + (((y - 0.73) / 0.18) ** 2)) * 1.15);
-    const cloudB = 0.58 * Math.exp(-((((x - 0.53) / 0.22) ** 2) + (((y - 0.53) / 0.17) ** 2)) * 1.25);
-    const cloudC = 0.62 * Math.exp(-((((x - 0.84) / 0.17) ** 2) + (((y - 0.35) / 0.16) ** 2)) * 1.10);
-    const density = clamp(band * 0.68 + cloudA * 0.24 + cloudB * 0.28 + cloudC * 0.24);
-    if (density < 0.075) continue;
+function resizeGalaxyBackground() {
+  galaxyWidth = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 1);
+  galaxyHeight = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 1);
+  galaxyDpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
 
-    const hueMix = clamp(0.5 + 0.34 * Math.sin(x * 5.8 + y * 2.7));
-    let nebula = mix([0.16, 0.060, 0.34], [0.045, 0.15, 0.34], hueMix);
-    const roseTint = clamp(cloudA * 0.75 + cloudC * 0.58);
-    const tealTint = clamp(cloudB * 0.52);
-    nebula = mix(nebula, [0.31, 0.075, 0.25], roseTint * 0.48);
-    nebula = mix(nebula, [0.035, 0.19, 0.24], tealTint * 0.34);
-    const strength = clamp(0.16 + density * 0.62);
-    const color = [
-      BG[0] + nebula[0] * strength,
-      BG[1] + nebula[1] * strength,
-      BG[2] + nebula[2] * strength
-    ];
-    GALAXY_CELLS.push([c, r, hexc(color)]);
+  galaxyCanvas.width = Math.round(galaxyWidth * galaxyDpr);
+  galaxyCanvas.height = Math.round(galaxyHeight * galaxyDpr);
+  galaxyCtx.setTransform(galaxyDpr, 0, 0, galaxyDpr, 0, 0);
+  galaxyCtx.imageSmoothingEnabled = false;
+
+  galaxyStaticCanvas = document.createElement('canvas');
+  galaxyStaticCanvas.width = galaxyCanvas.width;
+  galaxyStaticCanvas.height = galaxyCanvas.height;
+  const field = galaxyStaticCanvas.getContext('2d', { alpha: false });
+  field.setTransform(galaxyDpr, 0, 0, galaxyDpr, 0, 0);
+  field.imageSmoothingEnabled = false;
+  field.fillStyle = '#02040a';
+  field.fillRect(0, 0, galaxyWidth, galaxyHeight);
+
+  // A quiet edge vignette gives the bright central dust lanes more depth.
+  const vignette = field.createRadialGradient(
+    galaxyWidth * 0.50, galaxyHeight * 0.48, galaxyHeight * 0.06,
+    galaxyWidth * 0.50, galaxyHeight * 0.48, Math.max(galaxyWidth, galaxyHeight) * 0.76
+  );
+  vignette.addColorStop(0, 'rgba(16,22,34,0.16)');
+  vignette.addColorStop(0.56, 'rgba(4,8,17,0.05)');
+  vignette.addColorStop(1, 'rgba(0,0,3,0.72)');
+  field.fillStyle = vignette;
+  field.fillRect(0, 0, galaxyWidth, galaxyHeight);
+
+  // Milky-way-like cloud band, made from 2–4 px blocks and fine pixel dust.
+  // It crosses the entire display, rising gently from left to right like the
+  // supplied reference photograph, without using or stretching that photograph.
+  const cell = 3;
+  for (let y = 0; y < galaxyHeight; y += cell) {
+    const ny = (y + cell * 0.5) / galaxyHeight;
+    for (let x = 0; x < galaxyWidth; x += cell) {
+      const nx = (x + cell * 0.5) / galaxyWidth;
+      const spine = 0.64 - 0.29 * nx + 0.027 * Math.sin(nx * 8.1 + 0.3);
+      const bandWidth = 0.105 + 0.025 * Math.sin(nx * 5.7 + 0.7);
+      const dist = (ny - spine) / bandWidth;
+      const n1 = 0.5 + 0.5 * vn(nx * 20.0 + 13.2, ny * 16.0 + 4.7);
+      const n2 = 0.5 + 0.5 * vn(nx * 39.0 + 2.1, ny * 32.0 + 18.4);
+      const filament = Math.pow(Math.max(0, n1 * 0.72 + n2 * 0.28 - 0.27), 1.35);
+      const core = Math.exp(-dist * dist * 1.22);
+      const pocketA = 0.70 * Math.exp(-((((nx - 0.20) / 0.17) ** 2) + (((ny - 0.70) / 0.17) ** 2)) * 1.05);
+      const pocketB = 0.78 * Math.exp(-((((nx - 0.54) / 0.20) ** 2) + (((ny - 0.50) / 0.15) ** 2)) * 1.10);
+      const pocketC = 0.66 * Math.exp(-((((nx - 0.83) / 0.17) ** 2) + (((ny - 0.34) / 0.17) ** 2)) * 1.12);
+      const pockets = pocketA + pocketB + pocketC;
+      const density = clamp(core * (0.24 + filament * 1.08) + pockets * 0.42 * (0.30 + n2));
+      if (density < 0.075 || galaxyRng.random() > 0.42 + density * 0.58) continue;
+
+      const brightness = Math.pow(density, 0.90) * (0.26 + 0.78 * n2);
+      const gray = Math.round(18 + brightness * 210);
+      const blue = Math.min(255, gray + Math.round(4 + brightness * 13));
+      const alpha = 0.34 + density * 0.66;
+      field.fillStyle = `rgba(${gray},${Math.min(255, gray + 3)},${blue},${alpha})`;
+      const pw = cell * (0.58 + galaxyRng.random() * 0.78);
+      const ph = cell * (0.55 + galaxyRng.random() * 0.82);
+      field.fillRect(Math.round(x), Math.round(y), pw, ph);
+    }
+  }
+
+  // Broken, shadowy dust lanes cut through the brighter cloud to add structure.
+  for (let i = 0; i < 1450; i++) {
+    const nx = galaxyRng.random();
+    const spine = 0.64 - 0.29 * nx + 0.027 * Math.sin(nx * 8.1 + 0.3);
+    const offset = (galaxyRng.random() - 0.5) * 0.105;
+    const ny = spine + offset;
+    if (ny < 0 || ny > 1) continue;
+    const x = nx * galaxyWidth, y = ny * galaxyHeight;
+    const size = galaxyRng.uniform(2, 8);
+    field.fillStyle = `rgba(0,2,7,${galaxyRng.uniform(0.035, 0.16)})`;
+    field.fillRect(Math.round(x), Math.round(y), size, size * galaxyRng.uniform(0.6, 1.8));
+  }
+
+  // Fine stars are intentionally abundant and tiny; only a small fraction
+  // become larger circular cores or four-point pixel sparkles.
+  const starCount = Math.max(1600, Math.min(3400, Math.floor(galaxyWidth * galaxyHeight / 480)));
+  galaxyStars = Array.from({ length: starCount }, () => {
+    const roll = galaxyRng.random();
+    return {
+      x: galaxyRng.random() * galaxyWidth,
+      y: galaxyRng.random() * galaxyHeight,
+      size: roll < 0.70 ? galaxyRng.uniform(0.65, 1.35) : (roll < 0.94 ? galaxyRng.uniform(1.35, 2.15) : galaxyRng.uniform(2.1, 3.2)),
+      brightness: galaxyRng.uniform(0.24, 0.92),
+      phase: galaxyRng.uniform(0, Math.PI * 2),
+      speed: galaxyRng.uniform(0.65, 2.2),
+      sparkle: roll > 0.988,
+      circle: roll > 0.93 && roll <= 0.988,
+      color: GALAXY_STAR_COLORS[galaxyRng.randrange(GALAXY_STAR_COLORS.length)]
+    };
+  });
+
+  // Long, subtle pixel trails sit inside the main nebula. A bright mote slowly
+  // travels along each trail, making the galaxy feel alive rather than busy.
+  galaxyStreams = [
+    { a: [-0.04, 0.70], c: [0.43, 0.37], b: [1.04, 0.39], phase: 0.06, speed: 0.035, tint: [0.72, 0.82, 1.00] },
+    { a: [-0.06, 0.80], c: [0.48, 0.58], b: [1.05, 0.53], phase: 0.43, speed: 0.026, tint: [0.88, 0.91, 1.00] },
+    { a: [0.02, 0.48], c: [0.48, 0.28], b: [0.98, 0.25], phase: 0.76, speed: 0.022, tint: [0.73, 0.82, 0.96] }
+  ];
+  galaxyShooters = Array.from({ length: 4 }, () => ({
+    phase: galaxyRng.uniform(0, 15),
+    period: galaxyRng.uniform(10, 18),
+    x: galaxyRng.uniform(0.08, 0.72),
+    y: galaxyRng.uniform(0.04, 0.46),
+    dx: galaxyRng.uniform(0.18, 0.36),
+    dy: galaxyRng.uniform(0.12, 0.25)
+  }));
+}
+
+function galaxyBezier(stream, u) {
+  const q = 1 - u;
+  return {
+    x: (q * q * stream.a[0] + 2 * q * u * stream.c[0] + u * u * stream.b[0]) * galaxyWidth,
+    y: (q * q * stream.a[1] + 2 * q * u * stream.c[1] + u * u * stream.b[1]) * galaxyHeight
+  };
+}
+
+function drawGalaxySparkle(x, y, strength, size = 1) {
+  const glowRadius = 7 + size * 5;
+  const glow = galaxyCtx.createRadialGradient(x, y, 0, x, y, glowRadius);
+  glow.addColorStop(0, `rgba(255,255,255,${0.48 * strength})`);
+  glow.addColorStop(0.22, `rgba(210,225,255,${0.22 * strength})`);
+  glow.addColorStop(1, 'rgba(190,210,255,0)');
+  galaxyCtx.fillStyle = glow;
+  galaxyCtx.beginPath();
+  galaxyCtx.arc(x, y, glowRadius, 0, Math.PI * 2);
+  galaxyCtx.fill();
+
+  // Stepped horizontal and vertical rays keep the highlight pixel-art sharp.
+  const unit = Math.max(1, Math.round(size));
+  galaxyCtx.fillStyle = `rgba(248,250,255,${0.78 * strength})`;
+  galaxyCtx.fillRect(Math.round(x - unit * 0.6), Math.round(y - unit * 0.6), unit * 1.2, unit * 1.2);
+  for (let k = 1; k <= 4; k++) {
+    const alpha = strength * (1 - k / 5) * 0.72;
+    const len = Math.max(1, Math.round(unit * (1.2 + k * 0.95)));
+    const thick = k < 2 ? unit : Math.max(1, Math.round(unit * 0.55));
+    galaxyCtx.fillStyle = `rgba(224,235,255,${alpha})`;
+    galaxyCtx.fillRect(Math.round(x - thick / 2), Math.round(y - len - unit), thick, len);
+    galaxyCtx.fillRect(Math.round(x - thick / 2), Math.round(y + unit), thick, len);
+    galaxyCtx.fillRect(Math.round(x - len - unit), Math.round(y - thick / 2), len, thick);
+    galaxyCtx.fillRect(Math.round(x + unit), Math.round(y - thick / 2), len, thick);
   }
 }
 
-for (let i = 0; i < Math.max(170, Math.floor(COLS * ROWS * 0.075)); i++) {
-  GALAXY_STARS.push({
-    c: galaxyRng.randrange(COLS),
-    r: galaxyRng.randrange(ROWS),
-    shape: galaxyRng.random() < 0.13 ? 2 : (galaxyRng.random() < 0.42 ? 1 : 0),
-    color: GALAXY_STAR_COLORS[galaxyRng.randrange(GALAXY_STAR_COLORS.length)],
-    brightness: galaxyRng.uniform(0.24, 0.72),
-    phase: galaxyRng.uniform(0, Math.PI * 2),
-    speed: galaxyRng.uniform(0.45, 1.15)
-  });
+function drawPixelShootingStar(shooter, t) {
+  const phase = pyMod(t + shooter.phase, shooter.period);
+  const duration = 1.05;
+  if (phase > duration) return;
+  const progress = phase / duration;
+  const headX = (shooter.x + shooter.dx * progress) * galaxyWidth;
+  const headY = (shooter.y + shooter.dy * progress) * galaxyHeight;
+  const tailLength = 92 * (0.35 + progress * 0.65);
+  const dx = shooter.dx * galaxyWidth, dy = shooter.dy * galaxyHeight;
+  const mag = Math.max(1, Math.hypot(dx, dy));
+  const ux = dx / mag, uy = dy / mag;
+  for (let i = 0; i < 34; i++) {
+    const k = i / 34;
+    const x = headX - ux * tailLength * k;
+    const y = headY - uy * tailLength * k;
+    const alpha = (1 - k) ** 2 * (1 - progress * 0.42);
+    const block = i < 5 ? 2.2 : 1.5;
+    galaxyCtx.fillStyle = `rgba(218,231,255,${alpha * 0.62})`;
+    galaxyCtx.fillRect(Math.round(x / 2) * 2, Math.round(y / 2) * 2, block, block);
+  }
+  const fade = Math.sin(Math.PI * progress) * 0.92;
+  drawGalaxySparkle(headX, headY, fade, 1.3);
 }
 
 function drawGalaxyBackground(t = 0) {
-  ctx.fillStyle = BG_HEX;
-  ctx.fillRect(0, 0, W, H);
+  galaxyCtx.setTransform(galaxyDpr, 0, 0, galaxyDpr, 0, 0);
+  galaxyCtx.clearRect(0, 0, galaxyWidth, galaxyHeight);
+  galaxyCtx.drawImage(galaxyStaticCanvas, 0, 0, galaxyWidth, galaxyHeight);
 
-  for (const [c, r, color] of GALAXY_CELLS) {
-    ctx.fillStyle = color;
-    ctx.fillRect(c * CW, r * CH, Math.ceil(CW), Math.ceil(CH));
-  }
-
-  const dot = Math.max(2, Math.round(Math.min(CW, CH) * 0.34));
-  for (const star of GALAXY_STARS) {
-    // Three-step twinkle keeps the starfield lively while preserving pixel edges.
+  for (const star of galaxyStars) {
     const wave = 0.5 + 0.5 * Math.sin(t * star.speed + star.phase);
-    const level = wave > 0.76 ? 1.0 : (wave > 0.30 ? 0.78 : 0.56);
-    const color = hexc(mix(BG, star.color, star.brightness * level));
-    const cx = (star.c + 0.5) * CW;
-    const cy = (star.r + 0.5) * CH;
-    ctx.fillStyle = color;
-    ctx.fillRect(Math.round(cx - dot / 2), Math.round(cy - dot / 2), dot, dot);
-
-    if (star.shape >= 1) {
-      const arm = Math.max(2, Math.round(dot * 0.8));
-      ctx.fillRect(Math.round(cx - dot / 2), Math.round(cy - CH - arm / 2), dot, arm);
-      ctx.fillRect(Math.round(cx - dot / 2), Math.round(cy + CH - arm / 2), dot, arm);
-      ctx.fillRect(Math.round(cx - CW - arm / 2), Math.round(cy - dot / 2), arm, dot);
-      ctx.fillRect(Math.round(cx + CW - arm / 2), Math.round(cy - dot / 2), arm, dot);
-    }
-    if (star.shape === 2) {
-      const tiny = Math.max(1, Math.round(dot * 0.55));
-      ctx.fillRect(Math.round(cx - CW - tiny / 2), Math.round(cy - CH - tiny / 2), tiny, tiny);
-      ctx.fillRect(Math.round(cx + CW - tiny / 2), Math.round(cy - CH - tiny / 2), tiny, tiny);
-      ctx.fillRect(Math.round(cx - CW - tiny / 2), Math.round(cy + CH - tiny / 2), tiny, tiny);
-      ctx.fillRect(Math.round(cx + CW - tiny / 2), Math.round(cy + CH - tiny / 2), tiny, tiny);
+    const flash = wave > 0.94 ? 1 : 0;
+    const strength = star.brightness * (0.38 + 0.62 * wave + flash * 0.18);
+    const x = Math.round(star.x * 1.5) / 1.5;
+    const y = Math.round(star.y * 1.5) / 1.5;
+    if (star.sparkle && wave > 0.60) {
+      drawGalaxySparkle(x, y, strength, star.size * 0.72);
+    } else if (star.circle) {
+      galaxyCtx.fillStyle = `rgba(238,244,255,${0.18 + strength * 0.68})`;
+      galaxyCtx.beginPath();
+      galaxyCtx.arc(x, y, star.size * (0.72 + wave * 0.28), 0, Math.PI * 2);
+      galaxyCtx.fill();
+      if (strength > 0.68) {
+        galaxyCtx.fillStyle = `rgba(255,255,255,${strength * 0.78})`;
+        galaxyCtx.fillRect(Math.round(x), Math.round(y), 1.5, 1.5);
+      }
+    } else {
+      const pale = star.color;
+      const r = Math.round(185 + pale[0] * 70);
+      const g = Math.round(190 + pale[1] * 65);
+      const b = Math.round(205 + pale[2] * 50);
+      galaxyCtx.fillStyle = `rgba(${r},${g},${b},${0.16 + strength * 0.78})`;
+      const size = Math.max(1, Math.round(star.size * (0.72 + wave * 0.48)));
+      galaxyCtx.fillRect(Math.round(x), Math.round(y), size, size);
     }
   }
+
+  // Faint pixel filaments with bright travelling points of light.
+  for (const stream of galaxyStreams) {
+    for (let i = 0; i <= 88; i++) {
+      const u = i / 88;
+      const p = galaxyBezier(stream, u);
+      const shimmer = 0.5 + 0.5 * Math.sin(t * 1.35 + u * 18 + stream.phase * 7);
+      const alpha = 0.035 + shimmer * 0.055;
+      galaxyCtx.fillStyle = `rgba(194,214,255,${alpha})`;
+      galaxyCtx.fillRect(Math.round(p.x / 3) * 3, Math.round(p.y / 3) * 3, 2.4, 2.4);
+    }
+    const progress = pyMod(t * stream.speed + stream.phase, 1);
+    for (let i = 0; i < 32; i++) {
+      const u = progress - i * 0.006;
+      if (u < 0 || u > 1) continue;
+      const p = galaxyBezier(stream, u);
+      const alpha = (1 - i / 32) ** 1.7 * 0.68;
+      const size = i < 3 ? 3 : (i < 10 ? 2 : 1.5);
+      galaxyCtx.fillStyle = `rgba(228,238,255,${alpha})`;
+      galaxyCtx.fillRect(Math.round(p.x / 2) * 2, Math.round(p.y / 2) * 2, size, size);
+    }
+    const head = galaxyBezier(stream, progress);
+    const glint = 0.42 + 0.28 * (0.5 + 0.5 * Math.sin(t * 2 + stream.phase * 8));
+    if (progress > 0.03 && progress < 0.97) drawGalaxySparkle(head.x, head.y, glint, 0.85);
+  }
+
+  for (const shooter of galaxyShooters) drawPixelShootingStar(shooter, t);
+
+  if (appMode === 'letter') {
+    const artRect = canvas.getBoundingClientRect();
+    if (artRect.width > 0 && artRect.height > 0) {
+      // The rose, sunflower and lily share this location in the right-hand
+      // portion of the artwork. Shade only the galaxy behind them, not the
+      // pixel flowers themselves, to improve their silhouette and detail.
+      const flowerX = artRect.left + artRect.width * 0.815;
+      const flowerY = artRect.top + artRect.height * 0.54;
+      const radius = artRect.height * 0.47;
+      const flowerShade = galaxyCtx.createRadialGradient(
+        flowerX, flowerY, radius * 0.05,
+        flowerX, flowerY, radius
+      );
+      flowerShade.addColorStop(0, 'rgba(0, 1, 8, 0.88)');
+      flowerShade.addColorStop(0.42, 'rgba(0, 2, 10, 0.70)');
+      flowerShade.addColorStop(0.76, 'rgba(0, 2, 10, 0.34)');
+      flowerShade.addColorStop(1, 'rgba(0, 2, 10, 0)');
+      galaxyCtx.fillStyle = flowerShade;
+      galaxyCtx.fillRect(flowerX - radius, flowerY - radius, radius * 2, radius * 2);
+    }
+  }
+
 }
-// Tiny deterministic falling pixel glints. These stay on the background
-// layer: the original envelope/page and the scrapbook DOM are painted above them.
+
+// A few tiny pixel motes drift around the outside edges of the scrapbook paper.
 const fallingPixelRng = new PythonRandom(19071931);
 const FALLING_BACKGROUND_PIXELS = Array.from({ length: 54 }, () => ({
   x: fallingPixelRng.random(),
@@ -2128,23 +2332,22 @@ const FALLING_BACKGROUND_PIXELS = Array.from({ length: 54 }, () => ({
   drift: fallingPixelRng.uniform(0.0015, 0.006),
   size: fallingPixelRng.random() < 0.82 ? 1 : 2,
   brightness: fallingPixelRng.uniform(0.10, 0.28),
-  color: [[0.98,0.86,0.71],[0.82,0.82,0.98],[0.92,0.91,0.86]][fallingPixelRng.randrange(3)]
+  color: [[0.98,0.96,0.91],[0.82,0.88,1.00],[0.92,0.93,0.98]][fallingPixelRng.randrange(3)]
 }));
 function drawFallingBackgroundPixels(t) {
-  const px = Math.max(1, Math.round(Math.min(CW, CH) * 0.12));
   for (const mote of FALLING_BACKGROUND_PIXELS) {
-    const y = ((mote.y * H + t * mote.speed * H) % (H + 2 * CH)) - CH;
-    const x = mote.x * W + Math.sin(t * 0.36 + mote.phase) * mote.drift * W;
-    // During the scrapbook scene, reserve the parchment footprint entirely.
-    // The particles remain visible only in the exposed galaxy around the paper.
-    if (scrapbookVisible && x > W * 0.075 && x < W * 0.655 && y > H * 0.07 && y < H * 0.93) continue;
+    const y = ((mote.y * galaxyHeight + t * mote.speed * galaxyHeight) % (galaxyHeight + 2)) - 1;
+    const x = mote.x * galaxyWidth + Math.sin(t * 0.36 + mote.phase) * mote.drift * galaxyWidth;
+    // Keep the parchment itself clean while allowing the surrounding sky to move.
+    if (scrapbookVisible && x > galaxyWidth * 0.075 && x < galaxyWidth * 0.655 && y > galaxyHeight * 0.07 && y < galaxyHeight * 0.93) continue;
     const twinkle = 0.78 + 0.22 * Math.sin(t * 1.3 + mote.phase);
-    ctx.fillStyle = hexc(mix(BG, mote.color, mote.brightness * twinkle));
-    const xx = Math.round(x / px) * px;
-    const yy = Math.round(y / px) * px;
-    ctx.fillRect(xx, yy, px * mote.size, px * mote.size);
+    galaxyCtx.fillStyle = `rgba(218,228,255,${mote.brightness * twinkle})`;
+    const px = mote.size === 1 ? 1 : 2;
+    galaxyCtx.fillRect(Math.round(x / px) * px, Math.round(y / px) * px, px, px);
   }
 }
+
+resizeGalaxyBackground();
 
 function drawIntroButton(out, t, progress) {
   if (progress <= 0) return;
@@ -2169,14 +2372,17 @@ function drawIntroButton(out, t, progress) {
   ctx.fillRect(x + CW, y + CH, w - 2 * CW, Math.max(1, CH * 0.28));
 
   const label = 'Okay, Show Me!';
-  const startCol = introButton.leftCol + 3;
-  const row = introButton.topRow + 1;
+  const labelSpacing = 1.28;
+  const labelSpan = (label.length - 1) * labelSpacing + 1;
+  const labelStartCol = introButton.leftCol + (introButton.cols - labelSpan) / 2;
+  const labelStartColRounded = Math.round(labelStartCol);
+  const row = introButton.topRow + Math.floor(introButton.rows / 2);
   for (let i = 0; i < label.length; i++) {
     const color = mix(INTRO_COLORS.cream, INTRO_COLORS.pinkLight, 0.25 + hover * 0.35);
-    introCell(out, row, startCol + i, label[i], sc(color, alpha), 'body');
+    introCell(out, row, Math.round(labelStartCol + i * labelSpacing), label[i], sc(color, alpha), 'body');
   }
   if (hover) {
-    for (const [r, c, ch] of [[row - 1, startCol - 2, '*'], [row + 1, startCol + label.length + 8, '+'], [row - 2, startCol + 5, '.']]) {
+    for (const [r, c, ch] of [[row - 1, labelStartColRounded - 2, '*'], [row + 1, labelStartColRounded + Math.round(labelSpan) + 2, '+'], [row - 2, labelStartColRounded + 5, '.']]) {
       introCell(out, r, c, ch, sc(INTRO_COLORS.pinkLight, 0.55 + 0.35 * Math.sin(t * 8)), 'head');
     }
   }
@@ -2203,7 +2409,9 @@ function drawOpenTransition(out, progress) {
   }
 }
 function paintIntro(out, buttonProgress, t) {
+  ctx.clearRect(0, 0, W, H);
   drawGalaxyBackground(t);
+  drawFallingBackgroundPixels(t);
   if (buttonProgress > 0) drawIntroButton(out, t, buttonProgress);
   for (const [key, val] of out) {
     const r = Math.floor(key / COLS), c = key % COLS;
@@ -2242,8 +2450,8 @@ function renderIntro(t, transitionProgress = 0) {
     const reveal = ease((t - birthdayStart) / (birthdayRevealEnd - birthdayStart));
     const fade = t <= birthdayFadeStart ? 1 : 1 - ease((t - birthdayFadeStart) / (birthdayFadeEnd - birthdayFadeStart));
     const birthday = [
-      { text: 'First of all,', font: body, color: INTRO_COLORS.cream },
-      { text: 'HAPPY BIRTHDAY prerna!!', font: head, color: INTRO_COLORS.pinkLight }
+      { text: 'First of all,', font: 'body', color: INTRO_COLORS.cream },
+      { text: 'HAPPY BIRTHDAY!!', font: 'head', color: INTRO_COLORS.pinkLight }
     ];
     drawIntroLines(out, birthday, reveal, Math.round(ROWS * 0.49), { lineGap: 3, alpha: fade });
   }
@@ -2384,6 +2592,7 @@ stage.addEventListener('pointerdown', event => {
   if (x >= 0 && x <= W && y >= 0 && y <= H) spawnFirework(x, y);
 });
 window.addEventListener('resize', () => {
+  resizeGalaxyBackground();
   if (introButtonShown) updateShowButton(true);
   if (appMode === 'letter') updatePageNav(lastT >= T_FIRE_END + 1.4);
   if (scrapbookVisible) {
@@ -2406,14 +2615,13 @@ function restart() {
     scrapbookTurning = false;
     scrapbookBurning = false;
     scrapbookFinished = false;
+    scrapbookRoot.classList.remove('is-finished');
     window.clearTimeout(scrapbookUiTimer);
     scrapbookWrap.classList.remove('is-burning');
     scrapbookWrap.style.clipPath='';
     scrapbookWrap.style.display='';
     scrapbookBurnFx.style.display='none';
     scrapbookBurnCtx.clearRect(0,0,scrapbookBurnFx.width,scrapbookBurnFx.height);
-    scrapbookBurnBackdrop.style.display='none';
-    scrapbookBurnBackdropCtx.clearRect(0,0,scrapbookBurnBackdrop.width,scrapbookBurnBackdrop.height);
     scrapbookGuide.style.display='none';
     scrapbookNav.style.display='none';
     scrapbookEnd.classList.remove('is-visible');

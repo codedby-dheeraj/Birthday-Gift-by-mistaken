@@ -334,17 +334,10 @@
 .ending-note { margin:0; color:#e8c9c0; font:600 clamp(16px,2.4vw,22px)/1.2 "Caveat",cursive; letter-spacing:.04em; }
 @keyframes endingSettle { from { transform:translateY(12px) scale(.985); } to { transform:none; } }
 
-/* A live copy of the animated galaxy sits directly under the paper during its burn.
-   This prevents the transparent burn area from reading as a flat black void. */
-#scrapbookBurnBackdrop {
-  position:absolute; z-index:0; display:none; pointer-events:none;
-  image-rendering:pixelated; filter:brightness(1.18) saturate(1.22) contrast(1.04);
-}
 .scrapbook-wrap { z-index:10; }
 /* The entire sheet is clipped away from bottom to top by a ragged ember edge. */
 .scrapbook-wrap.is-burning { pointer-events:none; filter:none !important; opacity:1; }
 #scrapbookBurnFx { position:absolute; z-index:17; display:none; pointer-events:none; image-rendering:pixelated; background:transparent !important; }
-#scrapbookBurnBackdrop { background:transparent !important; }
 #scrapbookEnd {
   position:absolute; inset:0; z-index:18; display:none; flex-direction:column;
   align-items:center; justify-content:center; gap:clamp(7px,1.5vh,14px);
@@ -1210,3 +1203,65 @@ canvas {
   }
   .gift-gate.is-opening .gift-gate__gift-wrap { animation: none !important; }
 }
+
+
+/* A local blurred shadow helps separate the paper from the galaxy without
+   dimming or blurring the full-screen background. */
+.scrapbook-wrap {
+  filter: drop-shadow(0 0 16px rgba(0, 0, 0, .96))
+          drop-shadow(0 0 34px rgba(0, 0, 0, .68));
+}
+.scrapbook-wrap.is-burning { filter: none !important; }
+
+/* Translucent galaxy-glass controls. The opening "Okay, Show Me" control is
+   outside this selector and remains unchanged. */
+#scrapbookNav button {
+  border: 1px solid rgba(220, 231, 255, .82) !important;
+  border-radius: 2px !important;
+  background: rgba(5, 9, 20, .18) !important;
+  color: #f1f3ff !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08),
+              0 0 9px rgba(153, 180, 255, .24) !important;
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .95);
+}
+#scrapbookNav button:hover {
+  background: rgba(24, 31, 52, .34) !important;
+  border-color: rgba(244, 225, 255, .98) !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14),
+              0 0 13px rgba(183, 197, 255, .38) !important;
+}
+#scrapbookNav button:active {
+  background: rgba(12, 17, 32, .42) !important;
+  transform: translate(1px, 1px);
+}
+#scrapbookNav #scrapbookFinish {
+  background: rgba(8, 12, 24, .20) !important;
+  border-color: rgba(238, 194, 220, .88) !important;
+  color: #fff0fa !important;
+}
+
+
+/* Page-only black backing: it sits behind the scrapbook, stays put while the
+   page burns away, and fades before the final galaxy-only ending screen. */
+#scrapbook::before {
+  content: "" !important;
+  position: absolute;
+  left: calc(var(--scrapbook-backdrop-left, 0px) - 24px);
+  top: calc(var(--scrapbook-backdrop-top, 0px) - 24px);
+  width: calc(var(--scrapbook-backdrop-width, 0px) + 48px);
+  height: calc(var(--scrapbook-backdrop-height, 0px) + 48px);
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center,
+    rgba(0, 0, 0, .97) 0%,
+    rgba(0, 0, 0, .94) 66%,
+    rgba(0, 0, 0, .70) 82%,
+    rgba(0, 0, 0, 0) 100%);
+  filter: blur(17px);
+  opacity: 1;
+  transition: opacity .72s ease;
+}
+#scrapbook.is-finished::before { opacity: 0; }

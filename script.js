@@ -2465,7 +2465,7 @@ function renderIntro(t, transitionProgress = 0) {
     const fade = t <= birthdayFadeStart ? 1 : 1 - ease((t - birthdayFadeStart) / (birthdayFadeEnd - birthdayFadeStart));
     const birthday = [
       { text: 'First of all,', font: 'body', color: INTRO_COLORS.cream },
-      { text: 'HAPPY BIRTHDAY!!', font: 'head', color: INTRO_COLORS.pinkLight }
+      { text: 'HAPPY BIRTHDAY Prerna!!', font: 'head', color: INTRO_COLORS.pinkLight }
     ];
     drawIntroLines(out, birthday, reveal, Math.round(ROWS * 0.49), { lineGap: 3, alpha: fade });
   }

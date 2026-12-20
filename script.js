@@ -1945,12 +1945,24 @@ if (giftGate) {
     giftGate.hidden = true;
     giftGate.setAttribute('aria-hidden', 'true');
     giftGate.removeAttribute('aria-busy');
+
+    // Start the birthday intro only after the gift overlay has finished opening.
+    // Previously its clock started at page load and was mostly consumed behind the gate.
+    introStartTime = performance.now();
+    appMode = 'intro';
+    transitionStart = 0;
+    updateShowButton(false);
+    showMusicPlayer();
+    startMusicAfterGiftOpen();
   };
   const openGiftGate = event => {
     // This is an opening gesture, not a firework click on the canvas below.
     if (event) event.stopPropagation();
     if (giftGateOpening || giftGateHidden) return;
     giftGateOpening = true;
+    // Prime audio inside the user's tap. It stays muted until the gift has
+    // completely opened, so audible music never starts behind the closed gift.
+    prepareMusicForGiftOpening();
     giftGate.classList.add('is-opening');
     giftGate.setAttribute('aria-busy', 'true');
     // animationend is the normal path; this timeout is a robust fallback for
@@ -1984,8 +1996,10 @@ const introButton = {
   get w() { return this.cols * CW; },
   get h() { return this.rows * CH; }
 };
-let appMode = 'intro';
-let introStartTime = performance.now();
+// Keep the intro renderer locked behind the gift gate. The galaxy can animate
+// while the gift is closed, but no birthday messages/timeline are allowed to run.
+let appMode = giftGate && !giftGate.hidden ? 'locked' : 'intro';
+let introStartTime = appMode === 'intro' ? performance.now() : 0;
 let transitionStart = 0;
 let introHover = false;
 let introButtonShown = false;
@@ -2494,83 +2508,322 @@ function renderIntro(t, transitionProgress = 0) {
 }
 
 // ================================================================
-// BACKGROUND MUSIC — separate from the animation engine
-// Add your licensed MP3 at: music/japanese-jazz.mp3
-// Music starts from the opening-button click (a browser-approved gesture).
+// BACKGROUND MUSIC — ordered local playlist with folder upload fallback
+// The project loads the five exact filenames directly from ./music/.
+// The Songs button remains available for selecting a replacement folder.
 // ================================================================
-const backgroundMusic = new Audio('music/japanese-jazz.mp3');
-backgroundMusic.loop = true;
+const backgroundMusic = new Audio();
 backgroundMusic.preload = 'metadata';
 backgroundMusic.volume = 0.24;
+backgroundMusic.loop = false;
 
-const musicToggle = document.createElement('button');
-musicToggle.type = 'button';
-musicToggle.textContent = '♫ Music';
-musicToggle.setAttribute('aria-label', 'Play background music');
-musicToggle.title = 'Play or pause background music';
-Object.assign(musicToggle.style, {
-  position: 'fixed',
-  right: '16px',
-  bottom: '16px',
-  zIndex: '10000',
-  display: 'none',
-  padding: '9px 13px',
-  border: '1px solid rgba(235, 202, 181, 0.65)',
-  borderRadius: '999px',
-  background: 'rgba(35, 25, 30, 0.82)',
-  color: '#f7e8df',
-  font: '600 12px/1.2 system-ui, sans-serif',
-  letterSpacing: '0.02em',
-  cursor: 'pointer',
-  backdropFilter: 'blur(8px)',
-  boxShadow: '0 3px 14px rgba(0, 0, 0, 0.22)'
-});
-document.body.appendChild(musicToggle);
+const DEFAULT_MUSIC_FILES = [
+  // Exact filenames from the supplied music.zip. The backticks in track 1
+  // are intentional and must not be converted to apostrophes.
+  { name: "it`s like u can`t decide.mp3", path: "music/it`s like u can`t decide.mp3" },
+  { name: 'close2me.mp3', path: 'music/close2me.mp3' },
+  { name: '4Me 4Me.mp3', path: 'music/4Me 4Me.mp3' },
+  { name: 'for me.mp3', path: 'music/for me.mp3' },
+  { name: 'i want you to know.mp3', path: 'music/i want you to know.mp3' }
+];
 
-function updateMusicButton(isPlaying) {
-  musicToggle.textContent = isPlaying ? '♫ Music on' : '♫ Music off';
-  musicToggle.setAttribute('aria-label', isPlaying ? 'Pause background music' : 'Play background music');
-  musicToggle.setAttribute('aria-pressed', String(isPlaying));
+function musicPathUrl(path) {
+  const encoded = path.split('/').map(part => encodeURIComponent(part).replace(/'/g, '%27')).join('/');
+  return new URL(`./${encoded}`, document.baseURI).href;
 }
 
-async function startBackgroundMusic() {
-  musicToggle.style.display = 'block';
+let musicPlaylist = DEFAULT_MUSIC_FILES.map(track => ({
+  name: track.name,
+  candidates: [musicPathUrl(track.path)],
+  url: musicPathUrl(track.path),
+  source: 'project'
+}));
+let musicTrackIndex = 0;
+let musicCandidateIndex = 0;
+let musicObjectUrls = [];
+let musicStartRequested = false;
+
+const musicPlayer = document.createElement('section');
+musicPlayer.id = 'backgroundMusicPlayer';
+musicPlayer.setAttribute('aria-label', 'Background music player');
+Object.assign(musicPlayer.style, {
+  position: 'fixed',
+  right: 'clamp(10px, 2vw, 20px)',
+  bottom: 'clamp(10px, 2vw, 20px)',
+  zIndex: '10002',
+  display: 'none',
+  alignItems: 'center',
+  gap: '9px',
+  maxWidth: 'calc(100vw - 20px)',
+  padding: '9px 11px',
+  border: '1px solid rgba(205, 196, 229, .30)',
+  borderRadius: '13px',
+  background: 'rgba(5, 6, 15, .78)',
+  color: '#f5efff',
+  font: '500 12px/1.25 system-ui, sans-serif',
+  boxShadow: '0 5px 22px rgba(0,0,0,.34)',
+  backdropFilter: 'blur(12px)',
+  WebkitBackdropFilter: 'blur(12px)'
+});
+
+const musicInfo = document.createElement('div');
+Object.assign(musicInfo.style, {
+  display: 'flex', flexDirection: 'column', gap: '2px',
+  minWidth: '76px', maxWidth: 'clamp(90px, 17vw, 170px)',
+  overflow: 'hidden'
+});
+const musicTrackLabel = document.createElement('span');
+musicTrackLabel.textContent = 'Loading playlist…';
+Object.assign(musicTrackLabel.style, {
+  color: '#fffaff', fontWeight: '650', whiteSpace: 'nowrap',
+  overflow: 'hidden', textOverflow: 'ellipsis'
+});
+const musicStatus = document.createElement('span');
+musicStatus.textContent = 'Five songs · music/ folder';
+Object.assign(musicStatus.style, {
+  color: 'rgba(220, 211, 239, .72)', fontSize: '10px',
+  whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
+});
+musicInfo.append(musicTrackLabel, musicStatus);
+
+const musicControls = document.createElement('div');
+Object.assign(musicControls.style, { display: 'flex', alignItems: 'center', gap: '5px', flexShrink: '0' });
+
+function makeMusicButton(label, title, minWidth = '31px') {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  button.title = title;
+  button.setAttribute('aria-label', title);
+  Object.assign(button.style, {
+    minWidth, height: '30px', padding: '0 8px',
+    border: '1px solid rgba(211, 199, 236, .24)',
+    borderRadius: '8px', background: 'rgba(255,255,255,.07)',
+    color: '#f7f0ff', font: '600 12px/1 system-ui, sans-serif',
+    cursor: 'pointer'
+  });
+  button.addEventListener('pointerdown', event => event.stopPropagation());
+  button.addEventListener('click', event => event.stopPropagation());
+  return button;
+}
+
+const musicPrevious = makeMusicButton('‹', 'Previous song');
+const musicPlay = makeMusicButton('▶', 'Play music', '34px');
+const musicNext = makeMusicButton('›', 'Next song');
+const musicChoose = makeMusicButton('Songs', 'Upload songs or choose your music folder', 'auto');
+
+const musicFolderInput = document.createElement('input');
+musicFolderInput.id = 'musicFolderInput';
+musicFolderInput.type = 'file';
+musicFolderInput.multiple = true;
+musicFolderInput.accept = 'audio/*,.mp3,.m4a,.aac,.ogg,.oga,.opus,.wav,.flac,.webm,.m3';
+musicFolderInput.setAttribute('webkitdirectory', '');
+musicFolderInput.setAttribute('directory', '');
+musicFolderInput.setAttribute('aria-label', 'Choose a folder containing music files');
+Object.assign(musicFolderInput.style, {
+  position: 'fixed', width: '1px', height: '1px', opacity: '0',
+  pointerEvents: 'none', left: '-10000px', top: '-10000px'
+});
+
+musicControls.append(musicPrevious, musicPlay, musicNext, musicChoose);
+musicPlayer.append(musicInfo, musicControls);
+document.body.append(musicPlayer, musicFolderInput);
+
+function showMusicPlayer() {
+  musicPlayer.style.display = 'flex';
+}
+
+function updateMusicPlayer(statusText) {
+  const track = musicPlaylist[musicTrackIndex];
+  musicTrackLabel.textContent = track ? track.name : 'No songs loaded';
+  musicTrackLabel.title = track ? track.name : '';
+  if (statusText) musicStatus.textContent = statusText;
+  musicPlay.textContent = backgroundMusic.paused ? '▶' : 'Ⅱ';
+  musicPlay.title = backgroundMusic.paused ? 'Play music' : 'Pause music';
+  musicPlay.setAttribute('aria-label', musicPlay.title);
+  const disabled = musicPlaylist.length === 0;
+  musicPrevious.disabled = disabled;
+  musicPlay.disabled = disabled;
+  musicNext.disabled = disabled;
+  for (const button of [musicPrevious, musicPlay, musicNext]) {
+    button.style.opacity = disabled ? '.42' : '1';
+    button.style.cursor = disabled ? 'default' : 'pointer';
+  }
+}
+
+function releaseMusicUrls() {
+  for (const url of musicObjectUrls) URL.revokeObjectURL(url);
+  musicObjectUrls = [];
+}
+
+// Browser-safe autoplay sequence:
+// - The opening tap starts the selected track while muted (allowed by the
+//   browser's user-activation policy).
+// - The audio is unmuted only after the gift gate has fully disappeared.
+// - The first audible track always starts at 0:00 and then advances in order.
+function prepareMusicForGiftOpening() {
+  if (musicStartRequested || !musicPlaylist.length) return;
+  musicStartRequested = true;
+  backgroundMusic.volume = 0.24;
+  backgroundMusic.muted = true;
+  setMusicTrack(0);
+  try {
+    const playAttempt = backgroundMusic.play();
+    if (playAttempt && typeof playAttempt.catch === 'function') {
+      playAttempt.catch(() => {
+        musicStartRequested = false;
+        backgroundMusic.muted = false;
+        updateMusicPlayer('Press Play if music does not start');
+      });
+    }
+  } catch (error) {
+    musicStartRequested = false;
+    backgroundMusic.muted = false;
+    updateMusicPlayer('Press Play if music does not start');
+  }
+}
+
+function startMusicAfterGiftOpen() {
+  backgroundMusic.volume = 0.24;
+  backgroundMusic.muted = false;
+  if (!musicPlaylist.length) {
+    updateMusicPlayer('No songs found · check music/');
+    return;
+  }
+
+  if (musicStartRequested && !backgroundMusic.paused) {
+    // It was playing silently during the lid animation. Start the audible
+    // playback at the beginning of track one once the gift is fully open.
+    try { backgroundMusic.currentTime = 0; } catch (_) { /* metadata may still be loading */ }
+    updateMusicPlayer(`Playing · 1 of ${musicPlaylist.length}`);
+    return;
+  }
+
+  // Fallback for browsers that reject the muted priming attempt. The visible
+  // Play control remains available for the user to start it with a tap.
+  if (!musicStartRequested) {
+    updateMusicPlayer('Tap Play to start · five-song playlist');
+    return;
+  }
+  playSelectedTrack();
+}
+
+function loadMusicCandidate(index) {
+  const track = musicPlaylist[musicTrackIndex];
+  if (!track) return false;
+  if (index >= track.candidates.length) {
+    updateMusicPlayer(`Not found: ${track.name} · check music/ folder`);
+    return false;
+  }
+  musicCandidateIndex = index;
+  backgroundMusic.pause();
+  backgroundMusic.src = track.candidates[index];
+  backgroundMusic.load();
+  updateMusicPlayer(`${musicTrackIndex + 1} of ${musicPlaylist.length} · loading`);
+  return true;
+}
+
+function setMusicTrack(index) {
+  if (!musicPlaylist.length) return false;
+  musicTrackIndex = (index + musicPlaylist.length) % musicPlaylist.length;
+  musicCandidateIndex = 0;
+  return loadMusicCandidate(0);
+}
+
+async function playSelectedTrack() {
+  if (!musicPlaylist.length) {
+    updateMusicPlayer('No songs loaded · use Songs');
+    return;
+  }
   try {
     await backgroundMusic.play();
-    updateMusicButton(true);
+    updateMusicPlayer(`Playing · ${musicTrackIndex + 1} of ${musicPlaylist.length}`);
   } catch (error) {
-    // The visitor can retry with the visible music button if playback is blocked
-    // or the MP3 has not been added to the project yet.
-    updateMusicButton(false);
-    musicToggle.title = 'Select to try playing the music again';
+    // A missing local file is usually reported through the media error event.
+    // Keep the selected song visible and make the expected folder clear.
+    updateMusicPlayer(`Can't play ${musicPlaylist[musicTrackIndex].name} · check music/`);
   }
 }
 
-musicToggle.addEventListener('click', async (event) => {
-  event.stopPropagation();
-  if (backgroundMusic.paused) {
-    try {
-      await backgroundMusic.play();
-      updateMusicButton(true);
-    } catch (error) {
-      updateMusicButton(false);
-    }
+function moveMusicTrack(direction) {
+  if (!musicPlaylist.length) return;
+  const wasPlaying = !backgroundMusic.paused;
+  setMusicTrack(musicTrackIndex + direction);
+  if (wasPlaying) playSelectedTrack();
+}
+
+musicChoose.addEventListener('click', () => musicFolderInput.click());
+musicFolderInput.addEventListener('change', () => {
+  const supported = /\.(mp3|m3|m4a|aac|ogg|oga|opus|wav|flac|webm)$/i;
+  const files = Array.from(musicFolderInput.files || []).filter(file => supported.test(file.name));
+  const normalize = name => name.trim().toLowerCase()
+    .replace(/\s+\.mp3$/i, '.mp3')
+    .replace(/\.m3$/i, '.mp3')
+    .replace(/`/g, "'");
+  const priority = new Map([
+    ["it's like u can't decide.mp3", 0],
+    ['close2me.mp3', 1],
+    ['4me 4me.mp3', 2],
+    ['for me.mp3', 3],
+    ['i want you to know.mp3', 4]
+  ]);
+  files.sort((a, b) => {
+    const pa = priority.has(normalize(a.name)) ? priority.get(normalize(a.name)) : 100;
+    const pb = priority.has(normalize(b.name)) ? priority.get(normalize(b.name)) : 100;
+    return pa - pb || a.name.localeCompare(b.name);
+  });
+
+  backgroundMusic.pause();
+  releaseMusicUrls();
+  musicPlaylist = files.map(file => {
+    const url = URL.createObjectURL(file);
+    musicObjectUrls.push(url);
+    return { name: file.name.trim(), candidates: [url], url, source: 'upload', path: file.webkitRelativePath || file.name };
+  });
+  musicTrackIndex = 0;
+
+  if (!musicPlaylist.length) {
+    backgroundMusic.removeAttribute('src');
+    backgroundMusic.load();
+    updateMusicPlayer('No MP3/audio files found');
+    musicFolderInput.value = '';
+    return;
+  }
+  setMusicTrack(0);
+  updateMusicPlayer(`${musicPlaylist.length} uploaded song${musicPlaylist.length === 1 ? '' : 's'} · custom playlist`);
+  musicFolderInput.value = '';
+});
+
+musicPrevious.addEventListener('click', () => moveMusicTrack(-1));
+musicNext.addEventListener('click', () => moveMusicTrack(1));
+musicPlay.addEventListener('click', () => {
+  if (backgroundMusic.paused) playSelectedTrack();
+  else backgroundMusic.pause();
+});
+backgroundMusic.addEventListener('play', () => updateMusicPlayer(`Playing · ${musicTrackIndex + 1} of ${musicPlaylist.length}`));
+backgroundMusic.addEventListener('pause', () => updateMusicPlayer(musicPlaylist.length ? 'Paused' : 'No songs loaded'));
+backgroundMusic.addEventListener('ended', () => {
+  if (!musicPlaylist.length) return;
+  setMusicTrack(musicTrackIndex + 1);
+  playSelectedTrack();
+});
+backgroundMusic.addEventListener('error', () => {
+  if (!musicPlaylist.length) return;
+  const track = musicPlaylist[musicTrackIndex];
+  if (track.source === 'project' && musicCandidateIndex + 1 < track.candidates.length) {
+    // The default playlist uses the exact filenames directly inside music/.
+    loadMusicCandidate(musicCandidateIndex + 1);
   } else {
-    backgroundMusic.pause();
-    updateMusicButton(false);
+    updateMusicPlayer(`Not found: ${track.name} · check music/ folder`);
   }
 });
 
-backgroundMusic.addEventListener('pause', () => updateMusicButton(false));
-backgroundMusic.addEventListener('play', () => updateMusicButton(true));
-backgroundMusic.addEventListener('error', () => {
-  updateMusicButton(false);
-  musicToggle.title = 'Could not find music/japanese-jazz.mp3';
-});
+// Preload track one now; audible playback begins after the gift is opened.
+setMusicTrack(0);
+window.addEventListener('beforeunload', releaseMusicUrls);
 
 function beginLetter() {
   if (appMode !== 'intro' || !introButtonShown) return;
-  startBackgroundMusic();
   currentLetterPage = 0;
   updatePageNav(false);
   appMode = 'transition';
@@ -2653,7 +2906,13 @@ let rafId = 0;
 function tick(now) {
   fxClock = now / 1000;
   if (now >= nextFrame) {
-    if (appMode === 'intro') {
+    if (appMode === 'locked') {
+      // Show only the animated galaxy while the gift is still closed/opening.
+      // An empty intro frame prevents any message text from progressing behind it.
+      paintIntro(new Map(), 0, now / 1000);
+      updateShowButton(false);
+      nextFrame = now + 1000 / FPS;
+    } else if (appMode === 'intro') {
       const introT = Math.max(0, (now - introStartTime) / 1000);
       renderIntro(introT, 0);
     } else if (appMode === 'transition') {

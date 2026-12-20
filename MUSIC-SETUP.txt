@@ -1,0 +1,29 @@
+MUSIC PLAYER SETUP
+
+Keep your existing music folder in the same project folder as index.html,
+style.css, and script.js. The folder can contain a songs subfolder, for example:
+
+  project-folder/
+    index.html
+    style.css
+    script.js
+    music/
+      songs/
+        track-one.mp3
+        track-two.mp3
+
+After opening the page and dismissing the gift box:
+
+1. Find the music player in the bottom-right corner.
+2. Click Songs.
+3. Select the music folder (or select its songs subfolder).
+   The player scans the selected folder and its subfolders for audio files.
+4. Press Play. Use the previous and next buttons to change tracks.
+
+Supported extensions: MP3, M4A, AAC, OGG, OGA, OPUS, WAV, FLAC, and WEBM.
+
+Why folder selection is required:
+Browsers do not let a page silently inspect a local folder for privacy/security
+reasons. The Songs button asks for permission to read the folder you select.
+The songs themselves are not copied into this project ZIP; keep your existing
+music folder where it is.

@@ -64,9 +64,9 @@ const SCRAPBOOK_TEXT = {
   p3_note4: "a limited edition goofball.",
   p3_note5: "Another year closer to saying \"back in my day\".",
   p3_note6: "a walking reminder that patience is important",
-  p3_date: "12:00 \n 21 · DECember · 2026",
+  p3_date: "21 · DECember · 2026",
   p3_footer: "made with a little extra thought, just for you. ♡",
-  ending_quote: "this is my way to say you matter”",
+  ending_quote: "And just like that, a little moment became a memory worth keeping”",
   ending_note: "i did my best to create this ♡"
 };
 

@@ -22,8 +22,8 @@ After opening the page and dismissing the gift box:
 
 Supported extensions: MP3, M4A, AAC, OGG, OGA, OPUS, WAV, FLAC, and WEBM.
 
-Why folder selection is required:
-Browsers do not let a page silently inspect a local folder for privacy/security
-reasons. The Songs button asks for permission to read the folder you select.
-The songs themselves are not copied into this project ZIP; keep your existing
-music folder where it is.
+you it's only one time adding songbut if you want the song to stay forever you have to access the javascript file 
+search for the song name that already present in the player 
+then add the song there with the location mentioned if it's not in the music folder 
+do it as many time you want i'll update the player so add birthday songs and more upd in future
+star the repo if you like it

@@ -2291,7 +2291,7 @@ function renderIntro(t, transitionProgress = 0) {
    Created here in JavaScript so the existing HTML and CSS stay untouched.
    The controls are fixed to the viewport and sit above the animation. */
 // ================================================================
-const backgroundMusic = new Audio('music/japanese-jazz.mp3');
+const backgroundMusic = new Audio('music/Mambo Is Magic(マンボ・イズ・マジック).mp3');
 backgroundMusic.loop = true;
 backgroundMusic.preload = 'metadata';
 backgroundMusic.volume = 0.24;
